@@ -14,10 +14,14 @@ figure{position:fixed;bottom:14px;right:14px;margin:0;text-align:center;font-siz
 #atom{display:block;margin:auto}dialog{background:#151515;color:white;border:1px solid #666;border-radius:12px;padding:22px;width:min(350px,90vw);max-height:85vh;overflow:auto}
 dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px;margin:0 0 12px}p{line-height:1.5}details{margin-top:18px}label{display:block;margin:12px 0}input[type=range]{display:block;width:100%}
 @media(max-width:700px){#objective{top:60px;width:94%}}
-</style>
+#galleryButton{position:fixed;right:66px;top:14px}kbd{font:inherit;font-size:.8em;color:#bbb}
+#gallery{width:min(460px,92vw)}#lightElements{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+#lightElements span{border:1px solid #666;padding:6px 0;text-align:center;color:#aaa}
+#lightElements .known{background:#eee;color:#111}#lightElements span:nth-child(2){grid-column:8}
+@media(max-width:840px){#objective{top:60px;width:94%}}</style>
 <canvas id="arena" aria-label="Particle arena"></canvas>
 <div class="brand">BIG BANG GAME</div>
-<p id="objective" aria-live="polite"></p><button id="pauseButton" aria-label="Pause game">Ⅱ</button>
+<p id="objective" aria-live="polite"></p><button id="galleryButton" aria-keyshortcuts="G" aria-haspopup="dialog">Periodic table <kbd>G</kbd></button><button id="pauseButton" aria-label="Pause game">Ⅱ</button>
 <div id="notice" role="status"></div>
 <figure><canvas id="atom" width="96" height="80" aria-hidden="true"></canvas><figcaption>Neutral atom model<br><span id="counts"></span></figcaption></figure>
 <dialog id="intro" aria-labelledby="introTitle"><h2 id="introTitle">Take control of a proton</h2>
@@ -25,11 +29,14 @@ dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px
 <p>Hold Shift to sprint. Press P or Esc to pause.</p><button id="start">Enter arena</button></dialog>
 <dialog id="menu" aria-labelledby="menuTitle"><h2 id="menuTitle">Paused</h2>
 <button id="resume">Resume</button> <button id="help">Controls</button>
-<details id="log"><summary>Discovered isotopes</summary><ul id="isotopes"></ul></details>
+<button id="menuGallery">Periodic table</button>
 <details><summary>Sandbox controls</summary>
 <label>Arena population on spawn <output id="popValue">36</output><input id="population" type="range" min="8" max="72" value="36"></label>
 <label><input id="reactions" type="checkbox" checked> Nuclear reactions</label>
 <button id="sandbox">Free sandbox</button> <button id="reset">Restart tutorial</button></details></dialog>
+<dialog id="gallery" aria-labelledby="galleryTitle"><h2 id="galleryTitle">Periodic table</h2>
+<div id="lightElements" aria-label="Playable elements"></div>
+<h3>Discovered isotopes</h3><ul id="isotopes"></ul><button id="closeGallery">Close <kbd>G / Esc</kbd></button></dialog>
 <script>
 'use strict';
 const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
@@ -247,6 +254,14 @@ function frame(now){
   while(debt>=step){tick();debt-=step}draw();requestAnimationFrame(frame);
 }
 function refreshDiscoveries(){
+  ui.lightElements.replaceChildren();
+  for(const [i,symbol] of 'H He Li Be B C N O F Ne'.split(' ').entries()){
+    const tile=document.createElement('span');
+    const known=Boolean(discoveries[i+1]?.length);
+    tile.textContent=symbol;tile.className=known?'known':'';
+    tile.title=elements[i+1]+(known?' · discovered':' · undiscovered');
+    ui.lightElements.append(tile);
+  }
   ui.isotopes.replaceChildren();
   for(const [z,masses] of Object.entries(discoveries)){
     if(!masses.length)continue;
@@ -255,9 +270,22 @@ function refreshDiscoveries(){
     ui.isotopes.append(item);
   }
 }
+let galleryFromMenu=false;
+function toggleGallery(){
+  if(ui.intro.open)return;
+  if(ui.gallery.open){
+    ui.gallery.close();
+    if(galleryFromMenu){ui.menu.showModal();ui.menuGallery.focus()}else resumeGame();
+    return;
+  }
+  galleryFromMenu=ui.menu.open;ui.menu.close();
+  keys.clear();paused=true;refreshDiscoveries();ui.gallery.showModal();
+}
+ui.galleryButton.onclick=ui.menuGallery.onclick=ui.closeGallery.onclick=toggleGallery;
+ui.gallery.oncancel=e=>{e.preventDefault();toggleGallery()};
 function pauseGame(){
-  if(ui.intro.open||ui.menu.open)return;
-  refreshDiscoveries();keys.clear();paused=true;ui.menu.showModal();
+  if(ui.intro.open||ui.menu.open||ui.gallery.open)return;
+  keys.clear();paused=true;ui.menu.showModal();
 }
 function resumeGame(){
   ui.menu.close();ui.intro.close();keys.clear();paused=false;debt=0;last=performance.now();
@@ -275,6 +303,10 @@ ui.menu.oncancel=e=>{e.preventDefault();resumeGame()};
 ui.start.onclick=enterArena;ui.resume.onclick=resumeGame;ui.pauseButton.onclick=pauseGame;ui.help.onclick=controls;
 addEventListener('keydown',e=>{
   const key=e.key.toLowerCase();
+  if(key==='g'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+    e.preventDefault();if(!e.repeat)toggleGallery();return;
+  }
+  if(ui.gallery.open)return;
   if(key==='p'||(key==='escape'&&!paused)){
     e.preventDefault();if(!e.repeat&&!ui.intro.open){if(paused)resumeGame();else pauseGame()}return;
   }
