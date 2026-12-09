@@ -34,7 +34,8 @@ dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px
 'use strict';
 const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(el => [el.id,el]));
-const half = 820, step = 1/120, keys = new Set();
+let half = 190;
+const step = 1/120, keys = new Set();
 let wave=1;
 let bodies, player, paused, clock, last = 0, debt = 0, messageUntil = 0;
 function particle(z,n,x,y,vx=0,vy=0) {
@@ -42,22 +43,32 @@ function particle(z,n,x,y,vx=0,vy=0) {
 }
 const mass = b => b.z+b.n || 0.1;
 const radius = b => b.z+b.n ? 8*Math.sqrt(mass(b))+2 : 4;
+function targetHalf(){
+  const stage=wave===0 ? 650 : wave<3 ? 190 : 310+40*(wave-3);
+  return stage*Math.pow(mass(player),0.18);
+}
+function resizeArena(){
+  const next=half+(targetHalf()-half)*Math.min(1,step*.8);
+  const scale=next/half;
+  for(const b of bodies){b.x*=scale;b.y*=scale}
+  half=next;
+}
 function populateArena(){
   for(let i=0;i<Number(ui.population.value);i++){
-    const angle=Math.random()*2*Math.PI, distance=100+Math.random()*650;
+    const angle=Math.random()*2*Math.PI, distance=(0.18+0.76*Math.sqrt(Math.random()))*half;
     bodies.push(particle(i%3===0?1:0,i%3===1?1:0,Math.cos(angle)*distance,Math.sin(angle)*distance,Math.random()*90-45,Math.random()*90-45));
   }
  }
 function reset(){
-  wave=1;player=particle(1,0,0,0);
-  bodies=[player,particle(0,1,92,0),particle(0,0,-60,-45,5,7)];
+  half=190;wave=1;player=particle(1,0,0,0);
+  bodies=[player,particle(0,1,45,0),particle(0,0,-60,-45,5,7)];
   ui.objective.textContent='Tutorial 1 / 2 · Bind one neutron to form deuterium';
   paused=false;clock=0;debt=0;messageUntil=0;ui.notice.textContent='';
 }
 function advanceWave(){
   if(wave===1 && player.z===1 && player.n===1){
     wave=2;ui.objective.textContent='Tutorial 2 / 2 · Form helium-4 with two protons and two neutrons';
-    bodies.push(particle(1,0,player.x+85,player.y-22),particle(0,1,player.x+155,player.y+18));
+    bodies.push(particle(1,0,player.x+55,player.y-18),particle(0,1,player.x+95,player.y+16));
     announce('Deuterium formed');
   }else if(wave===2 && player.z===2 && player.n===2){
     wave=3;populateArena();
@@ -101,6 +112,7 @@ function collide(a,b){
 }
 function tick(){
   clock+=step;
+  resizeArena();
   const down=(a,b)=>Number(keys.has(a)||keys.has(b));
   const x=down('d','arrowright')-down('a','arrowleft'), y=down('s','arrowdown')-down('w','arrowup');
   const length=Math.hypot(x,y)||1, target=(keys.has('shift')?335:105)/Math.pow(mass(player),0.12);
@@ -186,7 +198,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',pauseGame);
 function freeSandbox(){
-  reset();wave=0;bodies=[player];populateArena();ui.objective.textContent='Sandbox';resumeGame();
+  reset();wave=0;half=targetHalf();bodies=[player];populateArena();ui.objective.textContent='Sandbox';resumeGame();
 }
 ui.sandbox.onclick=freeSandbox;
 ui.population.oninput=()=>{ui.popValue.value=ui.population.value};
