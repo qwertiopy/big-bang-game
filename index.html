@@ -25,6 +25,7 @@ dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px
 <p>Hold Shift to sprint. Press P or Esc to pause.</p><button id="start">Enter arena</button></dialog>
 <dialog id="menu" aria-labelledby="menuTitle"><h2 id="menuTitle">Paused</h2>
 <button id="resume">Resume</button> <button id="help">Controls</button>
+<details id="log"><summary>Discovered isotopes</summary><ul id="isotopes"></ul></details>
 <details><summary>Sandbox controls</summary>
 <label>Arena population on spawn <output id="popValue">36</output><input id="population" type="range" min="8" max="72" value="36"></label>
 <label><input id="reactions" type="checkbox" checked> Nuclear reactions</label>
@@ -106,6 +107,7 @@ function populateArena(){
  }
 function reset(){
   survey=null;half=190;wave=1;player=particle(1,0,0,0);
+  discover(player);
   bodies=[player,particle(0,1,45,0),particle(0,0,-60,-45,5,7)];
   ui.objective.textContent='Tutorial 1 / 2 · Bind one neutron to form deuterium';
   paused=false;clock=0;debt=0;messageUntil=0;ui.notice.textContent='';
@@ -120,6 +122,24 @@ function advanceWave(){
     announce('Helium-4 formed · Enter the white survey rings');
   }
 }
+const discoveryKey='bigBang.isotopes.v1';
+let discoveries={};
+try{
+  const saved=JSON.parse(localStorage.getItem(discoveryKey)||'{}');
+  for(const [z,masses] of Object.entries(saved)){
+    if(Number.isInteger(+z) && +z>=1 && +z<=10 && Array.isArray(masses)){
+      discoveries[z]=[...new Set(masses.filter(a=>Number.isInteger(a)&&a>=+z&&a<=24))];
+    }
+  }
+}catch{}
+function discover(body){
+  const masses=discoveries[body.z] ||= [];
+  const a=body.z+body.n;
+  if(masses.includes(a))return false;
+  masses.push(a);masses.sort((x,y)=>x-y);
+  try{localStorage.setItem(discoveryKey,JSON.stringify(discoveries))}catch{}
+  return true;
+}
 function announce(s){ui.notice.textContent=s;messageUntil=clock+2}
 function collide(a,b){
   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),overlap=radius(a)+radius(b)-d;
@@ -133,7 +153,7 @@ function collide(a,b){
       a.vx=(a.vx*m+b.vx*k)/sum;a.vy=(a.vy*m+b.vy*k)/sum;
       a.x=(a.x*m+b.x*k)/sum;a.y=(a.y*m+b.y*k)/sum;
       a.z=z;a.n=n;b.removed=true;
-      if(a===player)announce('Nuclei bound');
+      if(a===player)announce(discover(a)?'Discovered '+elements[a.z]+'-'+(a.z+a.n):'Nuclei bound');
       return;
     }
   }
@@ -150,7 +170,7 @@ function collide(a,b){
       const chip=particle(ejectProton,1-ejectProton,body.x+sign*nx*gap,body.y+sign*ny*gap,body.vx+sign*nx*90,body.vy+sign*ny*90);
       body.vx-=sign*nx*90/mass(body);body.vy-=sign*ny*90/mass(body);
       chip.grace=body.grace=0.45;bodies.push(chip);
-      if(body===player)announce('Nucleon ejected');
+      if(body===player){discover(body);announce('Nucleon ejected')}
     }
   }
 }
@@ -226,9 +246,18 @@ function frame(now){
   debt+=paused?0:Math.min((now-last)/1000,0.08);last=now;
   while(debt>=step){tick();debt-=step}draw();requestAnimationFrame(frame);
 }
+function refreshDiscoveries(){
+  ui.isotopes.replaceChildren();
+  for(const [z,masses] of Object.entries(discoveries)){
+    if(!masses.length)continue;
+    const item=document.createElement('li');
+    item.textContent=elements[z]+' · '+masses.map(a=>a+' ('+z+' p, '+(a-z)+' n)').join(', ');
+    ui.isotopes.append(item);
+  }
+}
 function pauseGame(){
   if(ui.intro.open||ui.menu.open)return;
-  keys.clear();paused=true;ui.menu.showModal();
+  refreshDiscoveries();keys.clear();paused=true;ui.menu.showModal();
 }
 function resumeGame(){
   ui.menu.close();ui.intro.close();keys.clear();paused=false;debt=0;last=performance.now();
