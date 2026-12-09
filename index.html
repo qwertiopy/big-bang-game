@@ -35,7 +35,7 @@ const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(el => [el.id,el]));
 let half = 190;
 const step = 1/120, keys = new Set();
-let wave=1, elapsed=0, samples=0, survey=null, lastSecond=-1;
+let wave=1, samples=0, survey=null;
 const elements=['','Hydrogen','Helium','Lithium','Beryllium','Boron','Carbon','Nitrogen','Oxygen','Fluorine','Neon'];
 // Each environment spans two waves. Cluster size is a fraction of the arena radius.
 const epochs=[
@@ -47,7 +47,6 @@ const epochs=[
 ];
 const epoch=()=>epochs[Math.min(9,Math.max(0,Math.floor((wave-3)/2)))];
 const mainWave=()=>wave-2;
-const duration=()=>80+mainWave();
 const quota=()=>2+Math.floor((mainWave()-1)/5);
 function placeSurvey(){
   const angle=Math.random()*2*Math.PI,range=Math.min(half*.6,190+mainWave()*9);
@@ -55,24 +54,21 @@ function placeSurvey(){
   survey={x:clamp(player.x+Math.cos(angle)*range),y:clamp(player.y+Math.sin(angle)*range)};
 }
 function waveStatus(){
-  ui.objective.textContent='Wave '+mainWave()+'/20 · '+epoch()[0]+' · Survey rings '+samples+'/'+quota()+' · '+Math.max(0,Math.ceil(duration()-elapsed))+'s';
+  ui.objective.textContent='Wave '+mainWave()+'/20 · '+epoch()[0]+' · Survey rings '+samples+'/'+quota();
 }
 function beginMain(number){
-  wave=number+2;elapsed=0;samples=0;lastSecond=-1;
+  wave=number+2;samples=0;
   bodies=[player];populateArena();placeSurvey();waveStatus();
 }
 function runMain(){
-  elapsed+=step;
   if(survey && Math.hypot(player.x-survey.x,player.y-survey.y)<24+radius(player)){
     samples++;
     if(samples<quota())placeSurvey();else survey=null;
     waveStatus();
   }
-  if(samples>=quota() && elapsed>=duration()){
+  if(samples>=quota()){
     if(mainWave()<20)beginMain(mainWave()+1);
     else{wave=23;ui.objective.textContent='Run complete · Solar System formed';announce('All 20 waves complete')}
-  }else if(Math.floor(elapsed)!==lastSecond){
-    lastSecond=Math.floor(elapsed);waveStatus();
   }
 }
 let bodies, player, paused, clock, last = 0, debt = 0, messageUntil = 0;
