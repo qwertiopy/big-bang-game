@@ -36,7 +36,46 @@ const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(el => [el.id,el]));
 let half = 190;
 const step = 1/120, keys = new Set();
-let wave=1;
+let wave=1, elapsed=0, samples=0, survey=null, lastSecond=-1;
+const elements=['','Hydrogen','Helium','Lithium','Beryllium','Boron','Carbon','Nitrogen','Oxygen','Fluorine','Neon'];
+// Each environment spans two waves. Cluster size is a fraction of the arena radius.
+const epochs=[
+  ['Big Bang nucleosynthesis',3,0],['Primordial plasma',3,0],
+  ['Recombination',3,0],['Cosmic dark ages',3,0],
+  ['First stars',6,.19],['Early galaxies',6,.23],
+  ['Stellar evolution',10,.17],['Stellar ejecta',10,.29],
+  ['Solar nebula',10,.24],['Solar System formation',10,.19]
+];
+const epoch=()=>epochs[Math.min(9,Math.max(0,Math.floor((wave-3)/2)))];
+const mainWave=()=>wave-2;
+const duration=()=>80+mainWave();
+const quota=()=>2+Math.floor((mainWave()-1)/5);
+function placeSurvey(){
+  const angle=Math.random()*2*Math.PI,range=Math.min(half*.6,190+mainWave()*9);
+  const clamp=v=>Math.max(48-half,Math.min(half-48,v));
+  survey={x:clamp(player.x+Math.cos(angle)*range),y:clamp(player.y+Math.sin(angle)*range)};
+}
+function waveStatus(){
+  ui.objective.textContent='Wave '+mainWave()+'/20 · '+epoch()[0]+' · Survey rings '+samples+'/'+quota()+' · '+Math.max(0,Math.ceil(duration()-elapsed))+'s';
+}
+function beginMain(number){
+  wave=number+2;elapsed=0;samples=0;lastSecond=-1;
+  bodies=[player];populateArena();placeSurvey();waveStatus();
+}
+function runMain(){
+  elapsed+=step;
+  if(survey && Math.hypot(player.x-survey.x,player.y-survey.y)<24+radius(player)){
+    samples++;
+    if(samples<quota())placeSurvey();else survey=null;
+    waveStatus();
+  }
+  if(samples>=quota() && elapsed>=duration()){
+    if(mainWave()<20)beginMain(mainWave()+1);
+    else{wave=23;ui.objective.textContent='Run complete · Solar System formed';announce('All 20 waves complete')}
+  }else if(Math.floor(elapsed)!==lastSecond){
+    lastSecond=Math.floor(elapsed);waveStatus();
+  }
+}
 let bodies, player, paused, clock, last = 0, debt = 0, messageUntil = 0;
 function particle(z,n,x,y,vx=0,vy=0) {
   return {z,n,x,y,vx,vy,grace:0};
@@ -51,16 +90,27 @@ function resizeArena(){
   const next=half+(targetHalf()-half)*Math.min(1,step*.8);
   const scale=next/half;
   for(const b of bodies){b.x*=scale;b.y*=scale}
+  if(survey){survey.x*=scale;survey.y*=scale}
   half=next;
 }
 function populateArena(){
-  for(let i=0;i<Number(ui.population.value);i++){
+  const active=wave>=3 && wave<=22;
+  const cluster=active ? epoch()[2] : 0;
+  const centers=Array.from({length:3},()=>({x:(Math.random()-.5)*half*1.35,y:(Math.random()-.5)*half*1.35}));
+  const count=Number(ui.population.value)+(active?Math.floor(mainWave()/2):0);
+  for(let i=0;i<count;i++){
     const angle=Math.random()*2*Math.PI, distance=(0.18+0.76*Math.sqrt(Math.random()))*half;
-    bodies.push(particle(i%3===0?1:0,i%3===1?1:0,Math.cos(angle)*distance,Math.sin(angle)*distance,Math.random()*90-45,Math.random()*90-45));
+    let x=Math.cos(angle)*distance,y=Math.sin(angle)*distance;
+    if(cluster && i%4!==0){
+      const center=centers[i%3];x=center.x+x*cluster;y=center.y+y*cluster;
+    }
+    const speed=active?80+mainWave()*7:90;
+    const drift=active && i%7===0 ? 1.8 : 1;
+    bodies.push(particle(i%3===0?1:0,i%3===1?1:0,x,y,(Math.random()-.5)*speed*drift,(Math.random()-.5)*speed*drift));
   }
  }
 function reset(){
-  half=190;wave=1;player=particle(1,0,0,0);
+  survey=null;half=190;wave=1;player=particle(1,0,0,0);
   bodies=[player,particle(0,1,45,0),particle(0,0,-60,-45,5,7)];
   ui.objective.textContent='Tutorial 1 / 2 · Bind one neutron to form deuterium';
   paused=false;clock=0;debt=0;messageUntil=0;ui.notice.textContent='';
@@ -71,9 +121,8 @@ function advanceWave(){
     bodies.push(particle(1,0,player.x+55,player.y-18),particle(0,1,player.x+95,player.y+16));
     announce('Deuterium formed');
   }else if(wave===2 && player.z===2 && player.n===2){
-    wave=3;populateArena();
-    ui.objective.textContent='Wave 1 · Big Bang nucleosynthesis';
-    announce('Helium-4 formed');
+    beginMain(1);
+    announce('Helium-4 formed · Enter the white survey rings');
   }
 }
 function announce(s){ui.notice.textContent=s;messageUntil=clock+2}
@@ -85,7 +134,7 @@ function collide(a,b){
   const speed=Math.hypot(a.vx-b.vx,a.vy-b.vy);
   if(ui.reactions.checked && relative<=0 && a.grace<=0 && b.grace<=0 && a.z+a.n && b.z+b.n){
     const z=a.z+b.z,n=a.n+b.n;
-    if(speed<=Number(ui.limit.value) && z>=1 && z<=2 && n>=1 && n<=2){
+    if(speed<=Number(ui.limit.value) && z>=1 && z<=(wave>=3?epoch()[1]:2) && n>=1 && n<=(wave>=3?Math.min(z+2,epoch()[1]+1):2) && z<=n+1){
       a.vx=(a.vx*m+b.vx*k)/sum;a.vy=(a.vy*m+b.vy*k)/sum;
       a.x=(a.x*m+b.x*k)/sum;a.y=(a.y*m+b.y*k)/sum;
       a.z=z;a.n=n;b.removed=true;
@@ -127,7 +176,7 @@ function tick(){
   const count=bodies.length;
   for(let i=0;i<count;i++)for(let j=i+1;j<count;j++)if(!bodies[i].removed&&!bodies[j].removed)collide(bodies[i],bodies[j]);
   bodies=bodies.filter(b=>!b.removed);
-  advanceWave();
+  if(wave>=3 && wave<=22)runMain();else advanceWave();
   if(clock>messageUntil)ui.notice.textContent='';
 }
 function draw(){
@@ -138,6 +187,16 @@ function draw(){
   ctx.fillStyle='#152033';ctx.fillRect(-half,-half,2*half,2*half);
   ctx.fillStyle='#314056';
   for(let x=-half;x<half;x+=55)for(let y=-half;y<half;y+=55)ctx.fillRect(x,y,2,2);
+  if(survey){
+    ctx.strokeStyle='white';ctx.lineWidth=1.5;ctx.setLineDash([5,5]);
+    ctx.beginPath();ctx.arc(survey.x,survey.y,24,0,2*Math.PI);ctx.stroke();ctx.setLineDash([]);
+    const dx=survey.x-player.x,dy=survey.y-player.y;
+    if(Math.abs(dx)>w/2-35||Math.abs(dy)>h/2-70){
+      const scale=Math.min((w/2-35)/Math.max(1,Math.abs(dx)),(h/2-70)/Math.max(1,Math.abs(dy)));
+      ctx.save();ctx.translate(player.x+dx*scale,player.y+dy*scale);ctx.rotate(Math.atan2(dy,dx));
+      ctx.beginPath();ctx.moveTo(-7,-5);ctx.lineTo(0,0);ctx.lineTo(-7,5);ctx.stroke();ctx.restore();
+    }
+  }
   for(const b of bodies){
     const total=b.z+b.n;
     for(let i=0;i<Math.max(1,total);i++){
@@ -148,20 +207,23 @@ function draw(){
   }
   ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(player.x,player.y,radius(player)+5,0,2*Math.PI);ctx.stroke();
   ctx.fillStyle='white';ctx.font='13px system-ui, sans-serif';ctx.textAlign='center';
-  ctx.fillText((player.z===1?'Hydrogen':'Helium')+'-'+(player.z+player.n),player.x,player.y+radius(player)+23);
+  ctx.fillText(elements[player.z]+'-'+(player.z+player.n),player.x,player.y+radius(player)+23);
   drawAtom();
 }
 function drawAtom(){
   const g=ui.atom.getContext('2d'), total=player.z+player.n;
-  g.clearRect(0,0,96,80);g.strokeStyle='#999';g.beginPath();g.arc(48,40,29,0,Math.PI*2);g.stroke();
+  g.clearRect(0,0,96,80);g.strokeStyle='#999';g.beginPath();g.arc(48,40,player.z>2?16:29,0,Math.PI*2);g.stroke();
+  if(player.z>2){g.beginPath();g.arc(48,40,30,0,Math.PI*2);g.stroke()}
   function dot(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
   for(let i=0;i<total;i++){
     const angle=i*2*Math.PI/total,offset=total>1?4:0;
     dot(48+offset*Math.cos(angle),40+offset*Math.sin(angle),4,i<player.z?'white':'#888');
   }
   for(let i=0;i<player.z;i++){
-    const angle=clock*.6+i*2*Math.PI/player.z;
-    dot(48+29*Math.cos(angle),40+29*Math.sin(angle),3,'white');
+    const outer=i>=2,count=outer?player.z-2:Math.min(player.z,2);
+    const orbit=player.z<=2?29:outer?30:16;
+    const angle=clock*.6+(outer?i-2:i)*2*Math.PI/count;
+    dot(48+orbit*Math.cos(angle),40+orbit*Math.sin(angle),3,'white');
   }
   ui.counts.textContent=player.z+' p · '+player.n+' n · '+player.z+' e';
 }
