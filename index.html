@@ -23,7 +23,10 @@ dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px
 #elementHint{position:fixed;z-index:2;margin:0;max-width:min(220px,85vw);white-space:pre-line;pointer-events:none;padding:9px 12px;border:1px solid #888;border-radius:4px;background:#141414;color:white;font-size:12px;box-shadow:0 4px 16px #0008}
 #elementHint::first-line{font-weight:700;font-size:14px}
 #lightElements .known{background:#242424;color:white;border-color:#888}#lightElements button:nth-child(2){grid-column:8}
-@media(max-width:840px){#objective{top:60px;width:94%}}</style>
+@media(max-width:840px){#objective{top:60px;width:94%}}#film{position:fixed;inset:auto 0 7%;text-align:center;color:white;text-shadow:0 1px 5px black}
+#caption{margin:0 auto 12px;max-width:36em;padding:0 1em}
+body.cinematic :is(.brand,#objective,#notice,#galleryButton,#pauseButton,figure){visibility:hidden}
+</style>
 <canvas id="arena" aria-label="Particle arena"></canvas>
 <div class="brand">BIG BANG GAME</div>
 <p id="objective" aria-live="polite"></p><button id="galleryButton" aria-keyshortcuts="G" aria-haspopup="dialog">Periodic table <kbd>G</kbd></button><button id="pauseButton" aria-label="Pause game">Ⅱ</button>
@@ -42,7 +45,8 @@ dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px
 <dialog id="gallery" aria-labelledby="galleryTitle"><h2 id="galleryTitle">Periodic table</h2>
 <div id="lightElements" aria-label="Playable elements"></div>
 <p id="elementHint" role="tooltip" hidden></p><h3>Discovered isotopes</h3><ul id="isotopes"></ul><button id="closeGallery">Close <kbd>G / Esc</kbd></button></dialog>
-<script>
+<section id="film" hidden aria-label="Cosmic timeline"><p id="caption" aria-live="polite"></p><button id="skipFilm">Skip opening</button></section>
+<script src="cosmos.js"></script><script>
 'use strict';
 const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(el => [el.id,el]));
@@ -67,7 +71,7 @@ function placeSurvey(){
   survey={x:clamp(player.x+Math.cos(angle)*range),y:clamp(player.y+Math.sin(angle)*range)};
 }
 function waveStatus(){
-  ui.objective.textContent='Wave '+mainWave()+'/20 · '+epoch()[0]+' · Survey rings '+samples+'/'+quota();
+  ui.objective.textContent='Wave '+mainWave()+'/20 · '+epoch()[0]+' · '+cosmicSky.ages[Math.floor((wave-3)/2)]+' · Survey rings '+samples+'/'+quota();
 }
 function beginMain(number){
   wave=number+2;samples=0;
@@ -81,7 +85,7 @@ function runMain(){
   }
   if(samples>=quota()){
     if(mainWave()<20)beginMain(mainWave()+1);
-    else{wave=23;ui.objective.textContent='Run complete · Solar System formed';announce('All 20 waves complete')}
+    else{wave=23;startFilm('ending');ui.objective.textContent='Run complete · Solar System formed';announce('All 20 waves complete')}
   }
 }
 let bodies, player, paused, clock, last = 0, debt = 0, messageUntil = 0;
@@ -118,7 +122,7 @@ function populateArena(){
   }
  }
 function reset(){
-  survey=null;half=190;wave=1;player=particle(1,0,0,0);
+  endingFinished=false;ui.menuTitle.textContent='Paused';skyPhase=0;survey=null;half=190;wave=1;player=particle(1,0,0,0);
   discover(player);
   bodies=[player,particle(0,1,45,0),particle(0,0,-60,-45,5,7)];
   ui.objective.textContent='Tutorial 1 / 2 · Bind one neutron to form deuterium';
@@ -188,6 +192,8 @@ function collide(a,b){
 }
 function tick(){
   clock+=step;
+  const targetPhase=Math.max(0,Math.min(9,Math.floor((wave-3)/2)));
+  skyPhase+=Math.sign(targetPhase-skyPhase)*Math.min(Math.abs(targetPhase-skyPhase),step*.55);
   resizeArena();
   const down=(a,b)=>Number(keys.has(a)||keys.has(b));
   const x=down('d','arrowright')-down('a','arrowleft'), y=down('s','arrowdown')-down('w','arrowup');
@@ -209,9 +215,10 @@ function tick(){
 function draw(){
   const w=innerWidth,h=innerHeight,r=devicePixelRatio||1;
   if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r);}
-  ctx.setTransform(r,0,0,r,0,0);ctx.fillStyle='#0d1322';ctx.fillRect(0,0,w,h);
+  ctx.setTransform(r,0,0,r,0,0);cosmicSky.background(ctx,w,h,skyPhase,clock);
+  if(movie){drawFilm(w,h);return}
   ctx.translate(w/2-player.x,h/2-player.y);
-  ctx.fillStyle='#152033';ctx.fillRect(-half,-half,2*half,2*half);
+  ctx.strokeStyle='#627183';ctx.strokeRect(-half,-half,2*half,2*half);
   ctx.fillStyle='#314056';
   for(let x=-half;x<half;x+=55)for(let y=-half;y<half;y+=55)ctx.fillRect(x,y,2,2);
   if(survey){
@@ -254,9 +261,50 @@ function drawAtom(){
   }
   ui.counts.textContent=player.z+' p · '+player.n+' n · '+player.z+' e';
 }
+let skyPhase=0, movie=null, filmTime=0, endingFinished=false;
+function startFilm(kind){
+  movie=kind;filmTime=0;debt=0;keys.clear();
+  ui.film.hidden=false;document.body.classList.add('cinematic');
+  ui.skipFilm.textContent=kind==='opening'?'Skip opening':'Skip recap';
+  ui.skipFilm.focus();
+}
+function finishFilm(){
+  const ending=movie==='ending';
+  movie=null;ui.film.hidden=true;document.body.classList.remove('cinematic');
+  last=performance.now();debt=0;keys.clear();
+  if(ending){endingFinished=true;pauseGame();ui.menuTitle.textContent='Run complete'}
+  else if(!seen)controls();
+}
+function drawFilm(w,h){
+  let caption;
+  if(movie==='opening'){
+    cosmicSky.background(ctx,w,h,0,filmTime);
+    cosmicSky.quarks(ctx,w,h,filmTime);
+    caption=filmTime<9?'The early universe was hot and dense.':filmTime<20?'As space expanded, the quark plasma cooled.':'Quarks bound together to form protons and neutrons.';
+  }else{
+    const phase=Math.min(9,filmTime/6);
+    cosmicSky.background(ctx,w,h,phase,filmTime);
+    const size=Math.min(w,h);
+    if(filmTime<12){
+      ctx.fillStyle='#f09a87';ctx.beginPath();ctx.arc(w/2,h/2,10,0,Math.PI*2);ctx.fill();
+      const distance=25+Math.max(0,6-filmTime)*size*.04;
+      ctx.fillStyle='#88b6df';ctx.beginPath();ctx.arc(w/2+Math.cos(filmTime)*distance,h/2+Math.sin(filmTime)*distance,4,0,Math.PI*2);ctx.fill();
+    }
+    caption=filmTime<12?'As the universe cooled, nuclei captured electrons to form atoms.':filmTime<24?'Gravity drew gas into clouds.':filmTime<36?'The first stars lit up. Fusion built heavier nuclei inside stars.':filmTime<48?'Dying stars returned enriched material to space.':filmTime<54?'A cloud collapsed into the rotating solar nebula.':'About 4.6 billion years ago, the Sun and planets took shape.';
+  }
+  if(ui.caption.textContent!==caption)ui.caption.textContent=caption;
+}
+ui.skipFilm.onclick=finishFilm;
 function frame(now){
-  debt+=paused?0:Math.min((now-last)/1000,0.08);last=now;
-  while(debt>=step){tick();debt-=step}draw();requestAnimationFrame(frame);
+  const dt=Math.min(Math.max(0,(now-last)/1000),.08);last=now;
+  if(movie){
+    if(!document.hidden)filmTime+=dt;
+    if(filmTime>=(movie==='opening'?32:64))finishFilm();
+  }else if(!paused && !endingFinished){
+    debt+=dt;
+    while(debt>=step && !movie){debt-=step;tick()}
+  }
+  draw();requestAnimationFrame(frame);
 }
 function refreshDiscoveries(){
   ui.lightElements.replaceChildren();
@@ -313,7 +361,7 @@ function toggleGallery(){
 ui.galleryButton.onclick=ui.menuGallery.onclick=ui.closeGallery.onclick=toggleGallery;
 ui.gallery.oncancel=e=>{e.preventDefault();toggleGallery()};
 function pauseGame(){
-  if(ui.intro.open||ui.menu.open||ui.gallery.open)return;
+  if(movie||ui.intro.open||ui.menu.open||ui.gallery.open)return;
   keys.clear();paused=true;ui.menu.showModal();
 }
 function resumeGame(){
@@ -332,6 +380,7 @@ ui.menu.oncancel=e=>{e.preventDefault();resumeGame()};
 ui.start.onclick=enterArena;ui.resume.onclick=resumeGame;ui.pauseButton.onclick=pauseGame;ui.help.onclick=controls;
 addEventListener('keydown',e=>{
   const key=e.key.toLowerCase();
+  if(movie){if(key==='escape'){e.preventDefault();finishFilm()}return}
   if(key==='g'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
     e.preventDefault();if(!e.repeat)toggleGallery();return;
   }
@@ -352,6 +401,6 @@ ui.population.oninput=()=>{ui.popValue.value=ui.population.value};
 
 ui.reset.onclick=()=>{ui.reactions.checked=true;reset();resumeGame()};
 reset();let seen=false;try{seen=localStorage.getItem('bigBang.controlsSeen')==='1'}catch{}
-if(!seen)controls();
+startFilm('opening');
 requestAnimationFrame(frame);
 </script></html>
