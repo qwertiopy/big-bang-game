@@ -2,11 +2,13 @@
 
 Open `index.html` directly in a desktop browser. The prototype uses Canvas 2D and plain JavaScript and runs offline without installation.
 
-Move with WASD or the arrow keys. Your nucleus has a green ring. Approach the nearby grey neutron at normal speed to form deuterium. Pick up another proton and neutron to reach helium-4. Hold Shift for a faster collision, and press P to pause or resume. Click the arena after adjusting a slider to return keyboard control to the game.
+The first visit opens a controls card. Steer with WASD or the arrow keys. Bind a neutron to form deuterium, then collect a proton and a neutron to form helium-4. The same nucleus carries into the first main-wave arena. The bottom-right diagram previews the corresponding neutral atom.
+
+Hold Shift to sprint. Press P or Esc to pause or resume. The pause screen also offers controls, a tutorial restart, and a free sandbox.
 
 ## Sandbox experiments
 
-The simulation runs at 120 fixed steps per second. The development controls change the ambient population (which resets the arena), adjust the maximum binding speed, and toggle reactions for a bounce-only comparison. Electrons bounce. Nuclei conserve their nucleons across fusion and fragmentation.
+The simulation runs at 120 fixed steps per second. The development controls change the population used for the next arena spawn, adjust the maximum binding speed, and toggle reactions for a bounce-only comparison. Electrons bounce. Nuclei conserve their nucleons across fusion and fragmentation.
 
 This first experiment uses one collision body per nucleus and relative-speed thresholds. A gentle collision can bind a light nucleus, an intermediate impact bounces, and a fast impact on a composite can eject a nucleon. These rules are gameplay abstractions. The initial range is limited to hydrogen and helium nuclei. Heavy-element progression and nuclear stability modelling are still open.
 
