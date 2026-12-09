@@ -16,8 +16,10 @@ dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px
 @media(max-width:700px){#objective{top:60px;width:94%}}
 #galleryButton{position:fixed;right:66px;top:14px}kbd{font:inherit;font-size:.8em;color:#bbb}
 #gallery{width:min(460px,92vw)}#lightElements{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
-#lightElements span{border:1px solid #666;padding:6px 0;text-align:center;color:#aaa}
-#lightElements .known{background:#eee;color:#111}#lightElements span:nth-child(2){grid-column:8}
+#lightElements button{min-width:0;padding:8px 0;font-weight:600;color:#aaa}
+#lightElements button:is(:hover,:focus-visible){outline:2px solid white;outline-offset:1px}
+#elementHint{min-height:2.8em;margin:10px 0;color:#ddd}
+#lightElements .known{background:#eee;color:#111}#lightElements button:nth-child(2){grid-column:8}
 @media(max-width:840px){#objective{top:60px;width:94%}}</style>
 <canvas id="arena" aria-label="Particle arena"></canvas>
 <div class="brand">BIG BANG GAME</div>
@@ -36,7 +38,7 @@ dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px
 <button id="sandbox">Free sandbox</button> <button id="reset">Restart tutorial</button></details></dialog>
 <dialog id="gallery" aria-labelledby="galleryTitle"><h2 id="galleryTitle">Periodic table</h2>
 <div id="lightElements" aria-label="Playable elements"></div>
-<h3>Discovered isotopes</h3><ul id="isotopes"></ul><button id="closeGallery">Close <kbd>G / Esc</kbd></button></dialog>
+<p id="elementHint" aria-live="polite"></p><h3>Discovered isotopes</h3><ul id="isotopes"></ul><button id="closeGallery">Close <kbd>G / Esc</kbd></button></dialog>
 <script>
 'use strict';
 const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
@@ -255,11 +257,17 @@ function frame(now){
 }
 function refreshDiscoveries(){
   ui.lightElements.replaceChildren();
+  ui.elementHint.textContent='Hover or focus an icon for details.';
   for(const [i,symbol] of 'H He Li Be B C N O F Ne'.split(' ').entries()){
-    const tile=document.createElement('span');
+    const tile=document.createElement('button');
     const known=Boolean(discoveries[i+1]?.length);
-    tile.textContent=symbol;tile.className=known?'known':'';
-    tile.title=elements[i+1]+(known?' · discovered':' · undiscovered');
+    tile.textContent=known?symbol:'?';
+    tile.className=known?'known':'';
+    const description=known
+      ? elements[i+1]+' · Atomic number '+(i+1)+' · '+discoveries[i+1].map(a=>symbol+'-'+a).join(', ')
+      : 'Undiscovered element';
+    tile.setAttribute('aria-label',description);
+    tile.onpointerenter=tile.onfocus=tile.onclick=()=>{ui.elementHint.textContent=description};
     ui.lightElements.append(tile);
   }
   ui.isotopes.replaceChildren();
