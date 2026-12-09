@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Big Bang Game</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui,sans-serif;color:white;background:#101624}
+*{box-sizing:border-box}body{margin:0}#arena{position:fixed;inset:0;width:100%;height:100%}
+button,input,summary{font:inherit;accent-color:white;cursor:pointer}
+button{border:1px solid #666;border-radius:6px;background:#161616;color:white;padding:.5em .85em}
+button:hover,button:focus-visible{background:#353535}
+.brand{position:fixed;top:20px;left:20px;font-size:13px;letter-spacing:.08em;font-weight:700;opacity:.4}
+#pauseButton{position:fixed;right:16px;top:14px}
+#objective{position:fixed;left:50%;top:18px;transform:translateX(-50%);margin:0;text-align:center;font-size:14px}
+#notice{position:fixed;top:55%;width:100%;margin-top:40px;text-align:center;color:#ccc;pointer-events:none}
+figure{position:fixed;bottom:14px;right:14px;margin:0;text-align:center;font-size:11px;color:#ccc}
+#atom{display:block;margin:auto}dialog{background:#151515;color:white;border:1px solid #666;border-radius:12px;padding:22px;width:min(350px,90vw);max-height:85vh;overflow:auto}
+dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px;margin:0 0 12px}p{line-height:1.5}details{margin-top:18px}label{display:block;margin:12px 0}input[type=range]{display:block;width:100%}
+@media(max-width:700px){#objective{top:60px;width:94%}}
+</style>
+<canvas id="arena" aria-label="Particle arena"></canvas>
+<div class="brand">BIG BANG GAME</div>
+<p id="objective" aria-live="polite"></p><button id="pauseButton" aria-label="Pause game">Ⅱ</button>
+<div id="notice" role="status"></div>
+<figure><canvas id="atom" width="96" height="80" aria-hidden="true"></canvas><figcaption>Neutral atom model<br><span id="counts"></span></figcaption></figure>
+<dialog id="intro" aria-labelledby="introTitle"><h2 id="introTitle">Take control of a proton</h2>
+<p>Move with WASD or the arrow keys. Touch a grey neutron to bind at any speed. Red particles are protons and blue particles are electrons.</p>
+<p>Hold Shift to sprint. Press P or Esc to pause.</p><button id="start">Enter arena</button></dialog>
+<dialog id="menu" aria-labelledby="menuTitle"><h2 id="menuTitle">Paused</h2>
+<button id="resume">Resume</button> <button id="help">Controls</button>
+<details><summary>Sandbox controls</summary>
+<label>Arena population on spawn <output id="popValue">36</output><input id="population" type="range" min="8" max="72" value="36"></label>
+<label><input id="reactions" type="checkbox" checked> Nuclear reactions</label>
+<button id="sandbox">Free sandbox</button> <button id="reset">Restart tutorial</button></details></dialog>
+<script>
+'use strict';
+const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(el => [el.id,el]));
+let half = 190;
+const step = 1/120, keys = new Set();
+let wave=1, samples=0, survey=null;
+const elements=['','Hydrogen','Helium','Lithium','Beryllium','Boron','Carbon','Nitrogen','Oxygen','Fluorine','Neon'];
+// Each environment spans two waves. Cluster size is a fraction of the arena radius.
+const epochs=[
+  ['Big Bang nucleosynthesis',3,0],['Primordial plasma',3,0],
+  ['Recombination',3,0],['Cosmic dark ages',3,0],
+  ['First stars',6,.19],['Early galaxies',6,.23],
+  ['Stellar evolution',10,.17],['Stellar ejecta',10,.29],
+  ['Solar nebula',10,.24],['Solar System formation',10,.19]
+];
+const epoch=()=>epochs[Math.min(9,Math.max(0,Math.floor((wave-3)/2)))];
+const mainWave=()=>wave-2;
+const quota=()=>2+Math.floor((mainWave()-1)/5);
+function placeSurvey(){
+  const angle=Math.random()*2*Math.PI,range=Math.min(half*.6,190+mainWave()*9);
+  const clamp=v=>Math.max(48-half,Math.min(half-48,v));
+  survey={x:clamp(player.x+Math.cos(angle)*range),y:clamp(player.y+Math.sin(angle)*range)};
+}
+function waveStatus(){
+  ui.objective.textContent='Wave '+mainWave()+'/20 · '+epoch()[0]+' · Survey rings '+samples+'/'+quota();
+}
+function beginMain(number){
+  wave=number+2;samples=0;
+  bodies=[player];populateArena();placeSurvey();waveStatus();
+}
+function runMain(){
+  if(survey && Math.hypot(player.x-survey.x,player.y-survey.y)<24+radius(player)){
+    samples++;
+    if(samples<quota())placeSurvey();else survey=null;
+    waveStatus();
+  }
+  if(samples>=quota()){
+    if(mainWave()<20)beginMain(mainWave()+1);
+    else{wave=23;ui.objective.textContent='Run complete · Solar System formed';announce('All 20 waves complete')}
+  }
+}
+let bodies, player, paused, clock, last = 0, debt = 0, messageUntil = 0;
+function particle(z,n,x,y,vx=0,vy=0) {
+  return {z,n,x,y,vx,vy,grace:0};
+}
+const mass = b => b.z+b.n || 0.1;
+const radius = b => b.z+b.n ? 8*Math.sqrt(mass(b))+2 : 4;
+function targetHalf(){
+  const stage=wave===0 ? 650 : wave<3 ? 190 : 310+40*(wave-3);
+  return stage*Math.pow(mass(player),0.18);
+}
+function resizeArena(){
+  const next=half+(targetHalf()-half)*Math.min(1,step*.8);
+  const scale=next/half;
+  for(const b of bodies){b.x*=scale;b.y*=scale}
+  if(survey){survey.x*=scale;survey.y*=scale}
+  half=next;
+}
+function populateArena(){
+  const active=wave>=3 && wave<=22;
+  const cluster=active ? epoch()[2] : 0;
+  const centers=Array.from({length:3},()=>({x:(Math.random()-.5)*half*1.35,y:(Math.random()-.5)*half*1.35}));
+  const count=Number(ui.population.value)+(active?Math.floor(mainWave()/2):0);
+  for(let i=0;i<count;i++){
+    const angle=Math.random()*2*Math.PI, distance=(0.18+0.76*Math.sqrt(Math.random()))*half;
+    let x=Math.cos(angle)*distance,y=Math.sin(angle)*distance;
+    if(cluster && i%4!==0){
+      const center=centers[i%3];x=center.x+x*cluster;y=center.y+y*cluster;
+    }
+    const speed=active?80+mainWave()*7:90;
+    const drift=active && i%7===0 ? 1.8 : 1;
+    bodies.push(particle(i%3===0?1:0,i%3===1?1:0,x,y,(Math.random()-.5)*speed*drift,(Math.random()-.5)*speed*drift));
+  }
+ }
+function reset(){
+  survey=null;half=190;wave=1;player=particle(1,0,0,0);
+  bodies=[player,particle(0,1,45,0),particle(0,0,-60,-45,5,7)];
+  ui.objective.textContent='Tutorial 1 / 2 · Bind one neutron to form deuterium';
+  paused=false;clock=0;debt=0;messageUntil=0;ui.notice.textContent='';
+}
+function advanceWave(){
+  if(wave===1 && player.z===1 && player.n===1){
+    wave=2;ui.objective.textContent='Tutorial 2 / 2 · Form helium-4 with two protons and two neutrons';
+    bodies.push(particle(1,0,player.x+55,player.y-18),particle(0,1,player.x+95,player.y+16));
+    announce('Deuterium formed');
+  }else if(wave===2 && player.z===2 && player.n===2){
+    beginMain(1);
+    announce('Helium-4 formed · Enter the white survey rings');
+  }
+}
+function announce(s){ui.notice.textContent=s;messageUntil=clock+2}
+function collide(a,b){
+  let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),overlap=radius(a)+radius(b)-d;
+  if(overlap<=0)return;
+  const nx=d?dx/d:1,ny=d?dy/d:0,m=mass(a),k=mass(b),sum=m+k;
+  const relative=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+  const speed=Math.hypot(a.vx-b.vx,a.vy-b.vy);
+  if(ui.reactions.checked && relative<=0 && a.grace<=0 && b.grace<=0 && a.z+a.n && b.z+b.n){
+    const z=a.z+b.z,n=a.n+b.n;
+    if(z>=1 && z<=(wave>=3?epoch()[1]:2) && n>=1 && n<=(wave>=3?Math.min(z+2,epoch()[1]+1):2) && z<=n+1){
+      a.vx=(a.vx*m+b.vx*k)/sum;a.vy=(a.vy*m+b.vy*k)/sum;
+      a.x=(a.x*m+b.x*k)/sum;a.y=(a.y*m+b.y*k)/sum;
+      a.z=z;a.n=n;b.removed=true;
+      if(a===player)announce('Nuclei bound');
+      return;
+    }
+  }
+  a.x-=nx*overlap*k/sum;a.y-=ny*overlap*k/sum;b.x+=nx*overlap*m/sum;b.y+=ny*overlap*m/sum;
+  if(relative>=0)return;
+  const impulse=-1.85*relative/(1/m+1/k);
+  a.vx-=nx*impulse/m;a.vy-=ny*impulse/m;b.vx+=nx*impulse/k;b.vy+=ny*impulse/k;
+  if(ui.reactions.checked && speed>215 && a.z+a.n && b.z+b.n){
+    for(const body of [a,b]){
+      if(body.z+body.n<=1 || body.grace>0)continue;
+      const sign=body===a?-1:1, ejectProton=body.n===0?1:0;
+      body.z-=ejectProton;body.n-=1-ejectProton;
+      const gap=radius(body)+12;
+      const chip=particle(ejectProton,1-ejectProton,body.x+sign*nx*gap,body.y+sign*ny*gap,body.vx+sign*nx*90,body.vy+sign*ny*90);
+      body.vx-=sign*nx*90/mass(body);body.vy-=sign*ny*90/mass(body);
+      chip.grace=body.grace=0.45;bodies.push(chip);
+      if(body===player)announce('Nucleon ejected');
+    }
+  }
+}
+function tick(){
+  clock+=step;
+  resizeArena();
+  const down=(a,b)=>Number(keys.has(a)||keys.has(b));
+  const x=down('d','arrowright')-down('a','arrowleft'), y=down('s','arrowdown')-down('w','arrowup');
+  const length=Math.hypot(x,y)||1, target=(keys.has('shift')?335:105)/Math.pow(mass(player),0.12);
+  player.vx+=(target*x/length-player.vx)*6*step;player.vy+=(target*y/length-player.vy)*6*step;
+  for(const b of bodies){
+    b.grace-=step;b.x+=b.vx*step;b.y+=b.vy*step;
+    for(const axis of ['x','y']){
+      const edge=half-radius(b);
+      if(Math.abs(b[axis])>edge){const sign=Math.sign(b[axis]);b[axis]=sign*edge;b['v'+axis]=-sign*Math.abs(b['v'+axis]);}
+    }
+  }
+  const count=bodies.length;
+  for(let i=0;i<count;i++)for(let j=i+1;j<count;j++)if(!bodies[i].removed&&!bodies[j].removed)collide(bodies[i],bodies[j]);
+  bodies=bodies.filter(b=>!b.removed);
+  if(wave>=3 && wave<=22)runMain();else advanceWave();
+  if(clock>messageUntil)ui.notice.textContent='';
+}
+function draw(){
+  const w=innerWidth,h=innerHeight,r=devicePixelRatio||1;
+  if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r);}
+  ctx.setTransform(r,0,0,r,0,0);ctx.fillStyle='#0d1322';ctx.fillRect(0,0,w,h);
+  ctx.translate(w/2-player.x,h/2-player.y);
+  ctx.fillStyle='#152033';ctx.fillRect(-half,-half,2*half,2*half);
+  ctx.fillStyle='#314056';
+  for(let x=-half;x<half;x+=55)for(let y=-half;y<half;y+=55)ctx.fillRect(x,y,2,2);
+  if(survey){
+    ctx.strokeStyle='white';ctx.lineWidth=1.5;ctx.setLineDash([5,5]);
+    ctx.beginPath();ctx.arc(survey.x,survey.y,24,0,2*Math.PI);ctx.stroke();ctx.setLineDash([]);
+    const dx=survey.x-player.x,dy=survey.y-player.y;
+    if(Math.abs(dx)>w/2-35||Math.abs(dy)>h/2-70){
+      const scale=Math.min((w/2-35)/Math.max(1,Math.abs(dx)),(h/2-70)/Math.max(1,Math.abs(dy)));
+      ctx.save();ctx.translate(player.x+dx*scale,player.y+dy*scale);ctx.rotate(Math.atan2(dy,dx));
+      ctx.beginPath();ctx.moveTo(-7,-5);ctx.lineTo(0,0);ctx.lineTo(-7,5);ctx.stroke();ctx.restore();
+    }
+  }
+  for(const b of bodies){
+    const total=b.z+b.n;
+    for(let i=0;i<Math.max(1,total);i++){
+      const angle=i*2*Math.PI/total||0, spread=total>1?radius(b)*0.48:0;
+      ctx.fillStyle=!total?'#71bbff':i<b.z?'#fa7668':'#b6c4d4';ctx.beginPath();
+      ctx.arc(b.x+spread*Math.cos(angle),b.y+spread*Math.sin(angle),total?8:4,0,2*Math.PI);ctx.fill();
+    }
+  }
+  ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(player.x,player.y,radius(player)+5,0,2*Math.PI);ctx.stroke();
+  ctx.fillStyle='white';ctx.font='13px system-ui, sans-serif';ctx.textAlign='center';
+  ctx.fillText(elements[player.z]+'-'+(player.z+player.n),player.x,player.y+radius(player)+23);
+  drawAtom();
+}
+function drawAtom(){
+  const g=ui.atom.getContext('2d'), total=player.z+player.n;
+  g.clearRect(0,0,96,80);g.strokeStyle='#999';g.beginPath();g.arc(48,40,player.z>2?16:29,0,Math.PI*2);g.stroke();
+  if(player.z>2){g.beginPath();g.arc(48,40,30,0,Math.PI*2);g.stroke()}
+  function dot(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+  for(let i=0;i<total;i++){
+    const angle=i*2*Math.PI/total,offset=total>1?4:0;
+    dot(48+offset*Math.cos(angle),40+offset*Math.sin(angle),4,i<player.z?'white':'#888');
+  }
+  for(let i=0;i<player.z;i++){
+    const outer=i>=2,count=outer?player.z-2:Math.min(player.z,2);
+    const orbit=player.z<=2?29:outer?30:16;
+    const angle=clock*.6+(outer?i-2:i)*2*Math.PI/count;
+    dot(48+orbit*Math.cos(angle),40+orbit*Math.sin(angle),3,'white');
+  }
+  ui.counts.textContent=player.z+' p · '+player.n+' n · '+player.z+' e';
+}
+function frame(now){
+  debt+=paused?0:Math.min((now-last)/1000,0.08);last=now;
+  while(debt>=step){tick();debt-=step}draw();requestAnimationFrame(frame);
+}
+function pauseGame(){
+  if(ui.intro.open||ui.menu.open)return;
+  keys.clear();paused=true;ui.menu.showModal();
+}
+function resumeGame(){
+  ui.menu.close();ui.intro.close();keys.clear();paused=false;debt=0;last=performance.now();
+  ui.pauseButton.blur();
+}
+function controls(){
+  ui.menu.close();keys.clear();paused=true;ui.intro.showModal();
+}
+function enterArena(){
+  try{localStorage.setItem('bigBang.controlsSeen','1')}catch{}
+  resumeGame();
+}
+ui.intro.oncancel=e=>{e.preventDefault();enterArena()};
+ui.menu.oncancel=e=>{e.preventDefault();resumeGame()};
+ui.start.onclick=enterArena;ui.resume.onclick=resumeGame;ui.pauseButton.onclick=pauseGame;ui.help.onclick=controls;
+addEventListener('keydown',e=>{
+  const key=e.key.toLowerCase();
+  if(key==='p'||(key==='escape'&&!paused)){
+    e.preventDefault();if(!e.repeat&&!ui.intro.open){if(paused)resumeGame();else pauseGame()}return;
+  }
+  if(paused)return;
+  if(key.startsWith('arrow'))e.preventDefault();keys.add(key);
+});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+addEventListener('blur',pauseGame);
+function freeSandbox(){
+  reset();wave=0;half=targetHalf();bodies=[player];populateArena();ui.objective.textContent='Sandbox';resumeGame();
+}
+ui.sandbox.onclick=freeSandbox;
+ui.population.oninput=()=>{ui.popValue.value=ui.population.value};
+
+ui.reset.onclick=()=>{ui.reactions.checked=true;reset();resumeGame()};
+reset();let seen=false;try{seen=localStorage.getItem('bigBang.controlsSeen')==='1'}catch{}
+if(!seen)controls();
+requestAnimationFrame(frame);
+</script></html>
