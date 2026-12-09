@@ -16,10 +16,13 @@ dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px
 @media(max-width:700px){#objective{top:60px;width:94%}}
 #galleryButton{position:fixed;right:66px;top:14px}kbd{font:inherit;font-size:.8em;color:#bbb}
 #gallery{width:min(460px,92vw)}#lightElements{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
-#lightElements button{min-width:0;padding:8px 0;font-weight:600;color:#aaa}
+#lightElements button{display:grid;place-items:center;position:relative;aspect-ratio:1;min-width:0;padding:0;border-radius:3px;background:#101010;color:#aaa}
+#lightElements canvas{width:76%;height:76%}
+#lightElements small{position:absolute;bottom:1px;right:2px;font-size:9px}
 #lightElements button:is(:hover,:focus-visible){outline:2px solid white;outline-offset:1px}
-#elementHint{min-height:2.8em;margin:10px 0;color:#ddd}
-#lightElements .known{background:#eee;color:#111}#lightElements button:nth-child(2){grid-column:8}
+#elementHint{position:fixed;z-index:2;margin:0;max-width:min(220px,85vw);white-space:pre-line;pointer-events:none;padding:9px 12px;border:1px solid #888;border-radius:4px;background:#141414;color:white;font-size:12px;box-shadow:0 4px 16px #0008}
+#elementHint::first-line{font-weight:700;font-size:14px}
+#lightElements .known{background:#242424;color:white;border-color:#888}#lightElements button:nth-child(2){grid-column:8}
 @media(max-width:840px){#objective{top:60px;width:94%}}</style>
 <canvas id="arena" aria-label="Particle arena"></canvas>
 <div class="brand">BIG BANG GAME</div>
@@ -38,7 +41,7 @@ dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px
 <button id="sandbox">Free sandbox</button> <button id="reset">Restart tutorial</button></details></dialog>
 <dialog id="gallery" aria-labelledby="galleryTitle"><h2 id="galleryTitle">Periodic table</h2>
 <div id="lightElements" aria-label="Playable elements"></div>
-<p id="elementHint" aria-live="polite"></p><h3>Discovered isotopes</h3><ul id="isotopes"></ul><button id="closeGallery">Close <kbd>G / Esc</kbd></button></dialog>
+<p id="elementHint" role="tooltip" hidden></p><h3>Discovered isotopes</h3><ul id="isotopes"></ul><button id="closeGallery">Close <kbd>G / Esc</kbd></button></dialog>
 <script>
 'use strict';
 const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
@@ -257,17 +260,35 @@ function frame(now){
 }
 function refreshDiscoveries(){
   ui.lightElements.replaceChildren();
-  ui.elementHint.textContent='Hover or focus an icon for details.';
+  ui.elementHint.hidden=true;
   for(const [i,symbol] of 'H He Li Be B C N O F Ne'.split(' ').entries()){
     const tile=document.createElement('button');
     const known=Boolean(discoveries[i+1]?.length);
-    tile.textContent=known?symbol:'?';
+    if(known){
+      const icon=document.createElement('canvas');icon.width=icon.height=56;
+      const g=icon.getContext('2d'),count=discoveries[i+1][0];
+      for(let j=0;j<count;j++){
+        const angle=j*2.4,r=16*Math.sqrt(j/count);
+        g.beginPath();g.arc(28+r*Math.cos(angle),28+r*Math.sin(angle),Math.max(4,10-Math.sqrt(count)),0,Math.PI*2);
+        g.fillStyle=j<i+1?'#eee':'#888';g.fill();g.strokeStyle='#333';g.stroke();
+      }
+      const label=document.createElement('small');label.textContent=symbol;tile.append(icon,label);
+    }else tile.textContent='?';
     tile.className=known?'known':'';
     const description=known
       ? elements[i+1]+' · Atomic number '+(i+1)+' · '+discoveries[i+1].map(a=>symbol+'-'+a).join(', ')
       : 'Undiscovered element';
     tile.setAttribute('aria-label',description);
-    tile.onpointerenter=tile.onfocus=tile.onclick=()=>{ui.elementHint.textContent=description};
+    function show(x,y){
+      const hint=ui.elementHint;
+      hint.textContent=description.replaceAll(' · ','\n');
+      hint.hidden=false;
+      hint.style.left=Math.max(4,Math.min(x+10,innerWidth-hint.offsetWidth-4))+'px';
+      hint.style.top=(y+12+hint.offsetHeight<innerHeight?y+12:Math.max(4,y-hint.offsetHeight-8))+'px';
+    }
+    tile.onpointerenter=tile.onpointermove=e=>show(e.clientX,e.clientY);
+    tile.onfocus=tile.onclick=()=>{const box=tile.getBoundingClientRect();show(box.left,box.bottom)};
+    tile.onpointerleave=tile.onblur=()=>{ui.elementHint.hidden=true};
     ui.lightElements.append(tile);
   }
   ui.isotopes.replaceChildren();
