@@ -26,28 +26,44 @@ dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px
 <dialog id="menu" aria-labelledby="menuTitle"><h2 id="menuTitle">Paused</h2>
 <button id="resume">Resume</button> <button id="help">Controls</button>
 <details><summary>Sandbox controls</summary>
-<label>Ambient particles <output id="popValue">36</output><input id="population" type="range" min="8" max="72" value="36"></label>
+<label>Arena population on spawn <output id="popValue">36</output><input id="population" type="range" min="8" max="72" value="36"></label>
 <label>Binding speed limit <output id="limitValue">145</output><input id="limit" type="range" min="70" max="190" value="145"></label>
 <label><input id="reactions" type="checkbox" checked> Nuclear reactions</label>
-<button id="reset">Reset arena</button></details></dialog>
+<button id="sandbox">Free sandbox</button> <button id="reset">Restart tutorial</button></details></dialog>
 <script>
 'use strict';
 const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(el => [el.id,el]));
 const half = 820, step = 1/120, keys = new Set();
+let wave=1;
 let bodies, player, paused, clock, last = 0, debt = 0, messageUntil = 0;
 function particle(z,n,x,y,vx=0,vy=0) {
   return {z,n,x,y,vx,vy,grace:0};
 }
 const mass = b => b.z+b.n || 0.1;
 const radius = b => b.z+b.n ? 8*Math.sqrt(mass(b))+2 : 4;
-function reset(){
-  player=particle(1,0,0,0); bodies=[player,particle(0,1,60,0),particle(1,0,110,35),particle(0,1,145,50)];
-  for(let i=3;i<Number(ui.population.value);i++){
+function populateArena(){
+  for(let i=0;i<Number(ui.population.value);i++){
     const angle=Math.random()*2*Math.PI, distance=100+Math.random()*650;
     bodies.push(particle(i%3===0?1:0,i%3===1?1:0,Math.cos(angle)*distance,Math.sin(angle)*distance,Math.random()*90-45,Math.random()*90-45));
   }
+ }
+function reset(){
+  wave=1;player=particle(1,0,0,0);
+  bodies=[player,particle(0,1,92,0),particle(0,0,-60,-45,5,7)];
+  ui.objective.textContent='Tutorial 1 / 2 · Bind one neutron to form deuterium';
   paused=false;clock=0;debt=0;messageUntil=0;ui.notice.textContent='';
+}
+function advanceWave(){
+  if(wave===1 && player.z===1 && player.n===1){
+    wave=2;ui.objective.textContent='Tutorial 2 / 2 · Form helium-4 with two protons and two neutrons';
+    bodies.push(particle(1,0,player.x+85,player.y-22),particle(0,1,player.x+155,player.y+18));
+    announce('Deuterium formed');
+  }else if(wave===2 && player.z===2 && player.n===2){
+    wave=3;populateArena();
+    ui.objective.textContent='Wave 1 · Big Bang nucleosynthesis';
+    announce('Helium-4 formed');
+  }
 }
 function announce(s){ui.notice.textContent=s;messageUntil=clock+2}
 function collide(a,b){
@@ -99,6 +115,7 @@ function tick(){
   const count=bodies.length;
   for(let i=0;i<count;i++)for(let j=i+1;j<count;j++)if(!bodies[i].removed&&!bodies[j].removed)collide(bodies[i],bodies[j]);
   bodies=bodies.filter(b=>!b.removed);
+  advanceWave();
   if(clock>messageUntil)ui.notice.textContent='';
 }
 function draw(){
@@ -168,9 +185,14 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',pauseGame);
-ui.population.oninput=()=>{ui.popValue.value=ui.population.value;reset();paused=true};
+function freeSandbox(){
+  reset();wave=0;bodies=[player];populateArena();ui.objective.textContent='Sandbox';resumeGame();
+}
+ui.sandbox.onclick=freeSandbox;
+ui.population.oninput=()=>{ui.popValue.value=ui.population.value};
+
 ui.limit.oninput=()=>ui.limitValue.value=ui.limit.value;
-ui.reset.onclick=()=>{reset();resumeGame()};
+ui.reset.onclick=()=>{ui.reactions.checked=true;reset();resumeGame()};
 reset();let seen=false;try{seen=localStorage.getItem('bigBang.controlsSeen')==='1'}catch{}
 if(!seen)controls();
 requestAnimationFrame(frame);
