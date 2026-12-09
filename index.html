@@ -1,16 +1,35 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Big Bang Game</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101627;color:#edf1fb;font:15px system-ui}canvas{position:fixed;inset:0;width:100%;height:100%}header,aside,footer{position:fixed;background:#141c30ed;border:1px solid #40506b;border-radius:12px;padding:12px 18px}header{top:16px;left:16px}h1{font:600 22px Georgia;margin:0 0 5px}aside{right:16px;top:16px}summary,button,input{cursor:pointer}label{display:block;margin:12px 0}input[type=range]{display:block;width:100%}button{background:#263750;color:white;border:1px solid #647795;border-radius:5px;padding:6px 12px}footer{bottom:14px;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:96vw}small{color:#afc1d4}#notice{color:#8ff4d8}
+:root{color-scheme:dark;font:15px system-ui,sans-serif;color:white;background:#101624}
+*{box-sizing:border-box}body{margin:0}#arena{position:fixed;inset:0;width:100%;height:100%}
+button,input,summary{font:inherit;accent-color:white;cursor:pointer}
+button{border:1px solid #666;border-radius:6px;background:#161616;color:white;padding:.5em .85em}
+button:hover,button:focus-visible{background:#353535}
+.brand{position:fixed;top:20px;left:20px;font-size:13px;letter-spacing:.08em;font-weight:700;opacity:.4}
+#pauseButton{position:fixed;right:16px;top:14px}
+#objective{position:fixed;left:50%;top:18px;transform:translateX(-50%);margin:0;text-align:center;font-size:14px}
+#notice{position:fixed;top:55%;width:100%;margin-top:40px;text-align:center;color:#ccc;pointer-events:none}
+figure{position:fixed;bottom:14px;right:14px;margin:0;text-align:center;font-size:11px;color:#ccc}
+#atom{display:block;margin:auto}dialog{background:#151515;color:white;border:1px solid #666;border-radius:12px;padding:22px;width:min(350px,90vw);max-height:85vh;overflow:auto}
+dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px;margin:0 0 12px}p{line-height:1.5}details{margin-top:18px}label{display:block;margin:12px 0}input[type=range]{display:block;width:100%}
+@media(max-width:700px){#objective{top:60px;width:94%}}
 </style>
-<canvas aria-label="Particle sandbox"></canvas>
-<header><h1>Big Bang Game</h1><strong id="identity"></strong><br><small id="counts"></small><div id="notice" role="status"></div></header>
-<aside><details><summary>Sandbox controls</summary>
+<canvas id="arena" aria-label="Particle arena"></canvas>
+<div class="brand">BIG BANG GAME</div>
+<p id="objective" aria-live="polite"></p><button id="pauseButton" aria-label="Pause game">Ⅱ</button>
+<div id="notice" role="status"></div>
+<figure><canvas id="atom" width="96" height="80" aria-hidden="true"></canvas><figcaption>Neutral atom model<br><span id="counts"></span></figcaption></figure>
+<dialog id="intro" aria-labelledby="introTitle"><h2 id="introTitle">Take control of a proton</h2>
+<p>Move with WASD or the arrow keys. Approach a grey neutron gently to bind. Red particles are protons and blue particles are electrons.</p>
+<p>Hold Shift to sprint. Press P or Esc to pause.</p><button id="start">Enter arena</button></dialog>
+<dialog id="menu" aria-labelledby="menuTitle"><h2 id="menuTitle">Paused</h2>
+<button id="resume">Resume</button> <button id="help">Controls</button>
+<details><summary>Sandbox controls</summary>
 <label>Ambient particles <output id="popValue">36</output><input id="population" type="range" min="8" max="72" value="36"></label>
 <label>Binding speed limit <output id="limitValue">145</output><input id="limit" type="range" min="70" max="190" value="145"></label>
 <label><input id="reactions" type="checkbox" checked> Nuclear reactions</label>
-<button id="reset">Reset arena</button></details></aside>
-<footer>WASD / arrows to move · Shift to sprint · P to pause<br><small>Red proton · Grey neutron · Blue electron</small></footer>
+<button id="reset">Reset arena</button></details></dialog>
 <script>
 'use strict';
 const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
@@ -98,25 +117,61 @@ function draw(){
       ctx.arc(b.x+spread*Math.cos(angle),b.y+spread*Math.sin(angle),total?8:4,0,2*Math.PI);ctx.fill();
     }
   }
-  ctx.strokeStyle='#84f0d0';ctx.beginPath();ctx.arc(player.x,player.y,radius(player)+5,0,2*Math.PI);ctx.stroke();
-  ui.identity.textContent=(player.z===1?'Hydrogen':'Helium')+'–'+(player.z+player.n);
-  ui.counts.textContent=player.z+' p · '+player.n+' n'+(paused?' · Paused':'');
+  ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(player.x,player.y,radius(player)+5,0,2*Math.PI);ctx.stroke();
+  ctx.fillStyle='white';ctx.font='13px system-ui, sans-serif';ctx.textAlign='center';
+  ctx.fillText((player.z===1?'Hydrogen':'Helium')+'-'+(player.z+player.n),player.x,player.y+radius(player)+23);
+  drawAtom();
+}
+function drawAtom(){
+  const g=ui.atom.getContext('2d'), total=player.z+player.n;
+  g.clearRect(0,0,96,80);g.strokeStyle='#999';g.beginPath();g.arc(48,40,29,0,Math.PI*2);g.stroke();
+  function dot(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+  for(let i=0;i<total;i++){
+    const angle=i*2*Math.PI/total,offset=total>1?4:0;
+    dot(48+offset*Math.cos(angle),40+offset*Math.sin(angle),4,i<player.z?'white':'#888');
+  }
+  for(let i=0;i<player.z;i++){
+    const angle=clock*.6+i*2*Math.PI/player.z;
+    dot(48+29*Math.cos(angle),40+29*Math.sin(angle),3,'white');
+  }
+  ui.counts.textContent=player.z+' p · '+player.n+' n · '+player.z+' e';
 }
 function frame(now){
   debt+=paused?0:Math.min((now-last)/1000,0.08);last=now;
   while(debt>=step){tick();debt-=step}draw();requestAnimationFrame(frame);
 }
+function pauseGame(){
+  if(ui.intro.open||ui.menu.open)return;
+  keys.clear();paused=true;ui.menu.showModal();
+}
+function resumeGame(){
+  ui.menu.close();ui.intro.close();keys.clear();paused=false;debt=0;last=performance.now();
+  ui.pauseButton.blur();
+}
+function controls(){
+  ui.menu.close();keys.clear();paused=true;ui.intro.showModal();
+}
+function enterArena(){
+  try{localStorage.setItem('bigBang.controlsSeen','1')}catch{}
+  resumeGame();
+}
+ui.intro.oncancel=e=>{e.preventDefault();enterArena()};
+ui.menu.oncancel=e=>{e.preventDefault();resumeGame()};
+ui.start.onclick=enterArena;ui.resume.onclick=resumeGame;ui.pauseButton.onclick=pauseGame;ui.help.onclick=controls;
 addEventListener('keydown',e=>{
-  if(e.target.matches('input,button,summary'))return;
   const key=e.key.toLowerCase();
-  if(key.startsWith('arrow'))e.preventDefault();
-  if(key==='p'&&!e.repeat)paused=!paused;
-  keys.add(key);
+  if(key==='p'||(key==='escape'&&!paused)){
+    e.preventDefault();if(!e.repeat&&!ui.intro.open){if(paused)resumeGame();else pauseGame()}return;
+  }
+  if(paused)return;
+  if(key.startsWith('arrow'))e.preventDefault();keys.add(key);
 });
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-addEventListener('blur',()=>{keys.clear();paused=true});
-canvas.onpointerdown=()=>document.activeElement.blur();
-ui.population.oninput=()=>{ui.popValue.value=ui.population.value;reset()};
+addEventListener('blur',pauseGame);
+ui.population.oninput=()=>{ui.popValue.value=ui.population.value;reset();paused=true};
 ui.limit.oninput=()=>ui.limitValue.value=ui.limit.value;
-ui.reset.onclick=reset;reset();requestAnimationFrame(frame);
+ui.reset.onclick=()=>{reset();resumeGame()};
+reset();let seen=false;try{seen=localStorage.getItem('bigBang.controlsSeen')==='1'}catch{}
+if(!seen)controls();
+requestAnimationFrame(frame);
 </script></html>
