@@ -21,13 +21,12 @@ dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px
 <div id="notice" role="status"></div>
 <figure><canvas id="atom" width="96" height="80" aria-hidden="true"></canvas><figcaption>Neutral atom model<br><span id="counts"></span></figcaption></figure>
 <dialog id="intro" aria-labelledby="introTitle"><h2 id="introTitle">Take control of a proton</h2>
-<p>Move with WASD or the arrow keys. Approach a grey neutron gently to bind. Red particles are protons and blue particles are electrons.</p>
+<p>Move with WASD or the arrow keys. Touch a grey neutron to bind at any speed. Red particles are protons and blue particles are electrons.</p>
 <p>Hold Shift to sprint. Press P or Esc to pause.</p><button id="start">Enter arena</button></dialog>
 <dialog id="menu" aria-labelledby="menuTitle"><h2 id="menuTitle">Paused</h2>
 <button id="resume">Resume</button> <button id="help">Controls</button>
 <details><summary>Sandbox controls</summary>
 <label>Arena population on spawn <output id="popValue">36</output><input id="population" type="range" min="8" max="72" value="36"></label>
-<label>Binding speed limit <output id="limitValue">145</output><input id="limit" type="range" min="70" max="190" value="145"></label>
 <label><input id="reactions" type="checkbox" checked> Nuclear reactions</label>
 <button id="sandbox">Free sandbox</button> <button id="reset">Restart tutorial</button></details></dialog>
 <script>
@@ -134,7 +133,7 @@ function collide(a,b){
   const speed=Math.hypot(a.vx-b.vx,a.vy-b.vy);
   if(ui.reactions.checked && relative<=0 && a.grace<=0 && b.grace<=0 && a.z+a.n && b.z+b.n){
     const z=a.z+b.z,n=a.n+b.n;
-    if(speed<=Number(ui.limit.value) && z>=1 && z<=(wave>=3?epoch()[1]:2) && n>=1 && n<=(wave>=3?Math.min(z+2,epoch()[1]+1):2) && z<=n+1){
+    if(z>=1 && z<=(wave>=3?epoch()[1]:2) && n>=1 && n<=(wave>=3?Math.min(z+2,epoch()[1]+1):2) && z<=n+1){
       a.vx=(a.vx*m+b.vx*k)/sum;a.vy=(a.vy*m+b.vy*k)/sum;
       a.x=(a.x*m+b.x*k)/sum;a.y=(a.y*m+b.y*k)/sum;
       a.z=z;a.n=n;b.removed=true;
@@ -265,7 +264,6 @@ function freeSandbox(){
 ui.sandbox.onclick=freeSandbox;
 ui.population.oninput=()=>{ui.popValue.value=ui.population.value};
 
-ui.limit.oninput=()=>ui.limitValue.value=ui.limit.value;
 ui.reset.onclick=()=>{ui.reactions.checked=true;reset();resumeGame()};
 reset();let seen=false;try{seen=localStorage.getItem('bigBang.controlsSeen')==='1'}catch{}
 if(!seen)controls();
