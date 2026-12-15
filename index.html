@@ -7,135 +7,266 @@ button,input,summary{font:inherit;accent-color:white;cursor:pointer}
 button{border:1px solid #666;border-radius:6px;background:#161616;color:white;padding:.5em .85em}
 button:hover,button:focus-visible{background:#353535}
 .brand{position:fixed;top:20px;left:20px;font-size:13px;letter-spacing:.08em;font-weight:700;opacity:.4}
-#pauseButton{position:fixed;right:16px;top:14px}
-#objective{position:fixed;left:50%;top:18px;transform:translateX(-50%);margin:0;text-align:center;font-size:14px}
 #notice{position:fixed;top:55%;width:100%;margin-top:40px;text-align:center;color:#ccc;pointer-events:none}
 figure{position:fixed;bottom:14px;right:14px;margin:0;text-align:center;font-size:11px;color:#ccc}
 #atom{display:block;margin:auto}dialog{background:#151515;color:white;border:1px solid #666;border-radius:12px;padding:22px;width:min(350px,90vw);max-height:85vh;overflow:auto}
 dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px;margin:0 0 12px}p{line-height:1.5}details{margin-top:18px}label{display:block;margin:12px 0}input[type=range]{display:block;width:100%}
-@media(max-width:700px){#objective{top:60px;width:94%}}
-#galleryButton{position:fixed;right:66px;top:14px}kbd{font:inherit;font-size:.8em;color:#bbb}
+kbd{font:inherit;font-size:.8em;color:#bbb}
 #gallery{width:min(460px,92vw)}#lightElements{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
-#lightElements button{display:grid;place-items:center;position:relative;aspect-ratio:1;min-width:0;padding:0;border-radius:3px;background:#101010;color:#aaa}
-#lightElements canvas{width:76%;height:76%}
-#lightElements small{position:absolute;bottom:1px;right:2px;font-size:9px}
-#lightElements button:is(:hover,:focus-visible){outline:2px solid white;outline-offset:1px}
-#elementHint{position:fixed;z-index:2;margin:0;max-width:min(220px,85vw);white-space:pre-line;pointer-events:none;padding:9px 12px;border:1px solid #888;border-radius:4px;background:#141414;color:white;font-size:12px;box-shadow:0 4px 16px #0008}
-#elementHint::first-line{font-weight:700;font-size:14px}
-#lightElements .known{background:#242424;color:white;border-color:#888}#lightElements button:nth-child(2){grid-column:8}
-@media(max-width:840px){#objective{top:60px;width:94%}}#film{position:fixed;inset:auto 0 7%;text-align:center;color:white;text-shadow:0 1px 5px black}
-#caption{margin:0 auto 12px;max-width:36em;padding:0 1em}
-body.cinematic :is(.brand,#objective,#notice,#galleryButton,#pauseButton,figure){visibility:hidden}
+body.cinematic :is(#substances,.brand,#objective,#notice,#escapeHint,#galleryButton,#pauseButton,figure){visibility:hidden}
+#notice{top:58%}
+#escapeHint{position:fixed;top:32%;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;padding:9px 14px;border-radius:9px;border:1px solid #ffffff66;background:#090909eb;font-size:14px;text-align:center;pointer-events:none}
+#escapeHint kbd{font-size:inherit;color:white;font-weight:bold}
+#lightElements.compounds{grid-template-columns:repeat(5,1fr)}
+select{max-width:100%;font:inherit;background:#111;color:white;border:1px solid #777;border-radius:5px;padding:5px}
+#gallery{width:min(920px,94vw)}
+#lightElements:not(.compounds){grid-template-columns:repeat(18,minmax(30px,1fr));overflow:auto}
+#lightElements.compounds{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
+body.cinematic :is(#waveHud,#mission,#tools){visibility:hidden}
+#tools{position:fixed;right:16px;top:16px;display:flex;gap:6px}
+#tools button{font-size:13px;padding:9px 12px;background:#070707dc;border-color:#ffffff40;border-radius:9px}
+#tools button:hover{background:#333}
+#pauseButton{display:flex;align-items:center;justify-content:center;width:38px}
+#pauseButton i{width:11px;height:13px;border-inline:4px solid white}
+#waveHud{position:fixed;left:50%;top:16px;transform:translateX(-50%);width:min(480px,100vw - 700px);text-shadow:0 2px 5px black;pointer-events:none}
+.waveHeading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+#waveName{font-size:clamp(19px,2vw,26px);line-height:1.2;letter-spacing:-.035em;text-align:center}
+#waveIndex,#missionLabel{font-weight:750;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:#ddd}
+#progressCount{font-size:14px;font-weight:700}
+#waveIndex,#progressCount{white-space:nowrap}
+#ejectKeys{text-align:center;font-size:13px;margin:8px 0;color:#ddd}#ejectKeys kbd{font-size:inherit;border:1px solid #777;padding:0 4px;border-radius:4px;color:white}
+#waveTrack{height:9px;background:#ffffff30;border-radius:6px;overflow:hidden;margin:10px 0;box-shadow:0 0 0 2px #0008}
+#waveFill{height:100%;width:0;background:white;display:block;border-radius:inherit;transition:width .22s ease}
+#speciesList{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;pointer-events:auto;padding:2px 0 5px}
+#lightElements button,.species{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;align-content:center;gap:1px;min-width:0;padding:2px;border:1px solid #ffffff38;border-radius:9px;background:#090909eb;cursor:help;font-size:15px;color:#aaa}
+#lightElements button{aspect-ratio:1}
+#lightElements button:is(:hover,:focus-visible),.species:is(:hover,:focus-visible){background:#262626;border-color:white;outline:0}
+.species{flex:0 0 44px;height:51px}
+.species canvas{width:31px;height:31px}
+#lightElements canvas{width:69%;aspect-ratio:1;height:auto;min-height:0}
+#lightElements small{font-size:clamp(8px,1vw,11px);font-weight:650;color:white;line-height:1;max-width:100%;overflow-wrap:anywhere}
+#lightElements.compounds canvas{width:68%}
+#elementHint{position:fixed;z-index:10;width:max-content;max-width:min(310px,96vw);pointer-events:none;padding:12px 16px;border:1px solid #ffffff50;border-radius:12px;background:#101010fa;color:white;text-align:center;font-size:13px;line-height:1.55;box-shadow:0 5px 20px #0008}
+#elementHint strong{display:block;font-size:15px}
+#elementHint canvas{display:block;width:76px;height:76px;margin:6px auto}
+#elementHint div{color:#ccc}
+#elementHint div:first-of-type{color:white;font-weight:600}
+#speciesList:has(.species:nth-child(11)) .species{flex-basis:36px;height:44px}
+#speciesList:has(.species:nth-child(11)) canvas{width:26px;height:26px}
+
+.species.pile{position:relative;box-shadow:2px 2px #555,4px 4px #292929}
+.pile:is(:hover,:focus-within){z-index:2}
+.speciesFan{position:absolute;top:100%;left:50%;transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;width:max-content;max-width:min(360px,94vw);padding:6px;background:#090909fa;border:1px solid #666;border-radius:10px;box-shadow:0 5px 14px #0009}
+.pile:is(:hover,:focus-within) .speciesFan{display:flex}
+.speciesFan button{display:grid;justify-items:center;gap:2px;font-size:11px;min-width:54px;margin:1px -1px;padding:4px;cursor:help}
+.speciesFan button:is(:hover,:focus-visible){position:relative;border-color:white;outline:0;background:#343434}
+.species b{font-size:11px;line-height:1;font-variant-numeric:tabular-nums}
+#collectionStatus{font-size:13px;color:#ccc;margin-top:8px}
+#mission{position:fixed;left:22px;bottom:22px;width:min(375px,45vw);border:1px solid #ffffff40;border-radius:15px;background:#080808e8;box-shadow:0 6px 24px #0003;padding:17px 20px;pointer-events:none}
+#missionLabel{display:flex;gap:9px;align-items:center}
+#missionLabel:before{content:'';width:9px;height:9px;border:2px solid white;transform:rotate(45deg)}
+#objective{font-size:clamp(18px,1.75vw,24px);font-weight:700;letter-spacing:-.025em;line-height:1.18;margin:9px 0 0}
+@media(max-width:1160px){
+  #tools button:not(#pauseButton){font-size:0;padding:8px;width:38px}
+  #tools kbd{font:700 14px system-ui;color:white}
+  #waveHud{width:min(450px,100vw - 330px)}
+}
+@media(max-width:680px){
+  .brand{display:none}#tools{top:auto;bottom:10px;right:10px}
+  #waveHud{width:92vw;top:12px}figure{bottom:54px;right:10px}
+  #mission{left:10px;bottom:10px;width:calc(100vw - 166px);padding:12px}
+  #objective{font-size:17px}
+}
+@media(max-height:540px){
+  #waveHud{top:6px}.species{height:39px;flex-basis:36px}.species canvas{width:24px;height:24px}
+  #mission{padding:10px 14px;left:10px;bottom:10px;width:34vw}
+  #objective{font-size:16px}
+}
+#chapter:not([hidden]){position:fixed;inset:0;z-index:3;display:grid;grid-template-rows:1fr minmax(0,26vh) 1fr auto;justify-items:center;text-align:center;padding:clamp(12px,4vh,50px) 5vw 18px;background:linear-gradient(#030408fa,#030408a8 40%,#030408ad 60%,#030408fa);overflow:auto}
+#chapter header{align-self:end;animation:arrive .55s ease-out}
+#chapterIndex,#chapterScale{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:clamp(10px,1vw,12px);color:#d2d2d2}
+#chapterTitle{font-size:clamp(27px,5vw,62px);letter-spacing:-.04em;line-height:1.1;margin:.2em 0}
+#chapterArt{align-self:center;width:min(90vw,720px,77vh);height:auto;filter:drop-shadow(0 0 12px #0009)}
+#chapterCopy{align-self:start;max-width:620px;animation:arrive .65s ease-out}
+#chapterStory{margin:0 auto 1.4em;line-height:1.48;font-size:clamp(15px,2.3vh,21px);text-wrap:balance;color:#eee}
+#chapterGoal{display:block;font-size:clamp(18px,3vh,27px);line-height:1.25}
+#chapterGoal:before{content:'Objective';display:block;text-transform:uppercase;font-size:11px;letter-spacing:.18em;color:#aaa;margin-bottom:7px}
+#chapter footer{width:min(640px,90vw);display:flex;align-items:center;gap:14px;padding-top:12px}
+#chapter footer div{height:3px;background:#ffffff30;flex:1}
+#chapterFill{display:block;background:white;height:100%}
+#chapter footer button{font-size:13px;background:#111a}
+@keyframes arrive{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+@media(max-height:500px){#chapter:not([hidden]){padding:8px 4vw;grid-template-rows:auto minmax(80px,1fr) auto auto}#chapterTitle{font-size:24px}#chapterArt{width:min(90vw,60vh)}#chapterStory{font-size:14px;margin-bottom:.5em}#chapter footer{padding-top:6px}}
+@media(prefers-reduced-motion:reduce){#chapter header,#chapterCopy{animation:none}}
+#chapter.bookend #chapterGoal:before{display:none}
+#chapter.bookend #chapterGoal{font-size:clamp(16px,2.6vh,23px)}
+#chapter.bookend header,#chapter.bookend #chapterCopy{animation:none}
+@media(max-width:420px){#chapter footer{gap:7px}#chapter footer button{padding:8px;font-size:12px}}
 </style>
 <canvas id="arena" aria-label="Particle arena"></canvas>
 <div class="brand">BIG BANG GAME</div>
-<p id="objective" aria-live="polite"></p><button id="galleryButton" aria-keyshortcuts="G" aria-haspopup="dialog">Periodic table <kbd>G</kbd></button><button id="pauseButton" aria-label="Pause game">Ⅱ</button>
+<header id="waveHud">
+  <div class="waveHeading"><span id="waveIndex"></span><strong id="waveName"></strong><span id="progressCount"></span></div>
+  <div id="ejectKeys" hidden>Hold to eject &nbsp; <kbd>1</kbd> Proton &nbsp; <kbd>2</kbd> Neutron &nbsp; <kbd>3</kbd> Electron</div>
+  <div id="waveTrack" role="progressbar" aria-label="Wave progress" aria-valuemin="0" aria-valuemax="100"><span id="waveFill"></span></div>
+  <div id="speciesList" aria-label="Other species in the arena"></div>
+</header>
+<nav id="tools" aria-label="Game controls">
+  <button id="substances" title="Substances">Substances <kbd id="shortcut">B</kbd></button>
+  <button id="galleryButton" title="Periodic table" aria-keyshortcuts="G" aria-haspopup="dialog">Periodic table <kbd>G</kbd></button>
+  <button id="pauseButton" title="Pause (P)" aria-label="Pause game"><i></i></button>
+</nav>
+<aside id="mission" aria-live="polite"><div id="missionLabel">Objective</div><p id="objective"></p><div id="collectionStatus" hidden></div></aside>
+<div id="escapeHint" role="status" hidden>Hold <kbd>Shift</kbd> and move away from the cloud to dash out.</div>
 <div id="notice" role="status"></div>
-<figure><canvas id="atom" width="96" height="80" aria-hidden="true"></canvas><figcaption>Neutral atom model<br><span id="counts"></span></figcaption></figure>
+<figure><canvas id="atom" width="96" height="80" aria-hidden="true"></canvas><figcaption><span id="preview">Composition</span><br><span id="counts"></span></figcaption></figure>
 <dialog id="intro" aria-labelledby="introTitle"><h2 id="introTitle">Take control of a proton</h2>
 <p>Move with WASD or the arrow keys. Touch a grey neutron to bind at any speed. Red particles are protons and blue particles are electrons.</p>
-<p>Hold Shift to sprint. Press P or Esc to pause.</p><button id="start">Enter arena</button></dialog>
+<p>Any compatible particles can react. Press X to break the last bond or shed an electron. Hold Shift to sprint. Press P or Esc to pause. After the tutorial, the circle returns when you need a hint.</p><button id="start">Enter arena</button></dialog>
 <dialog id="menu" aria-labelledby="menuTitle"><h2 id="menuTitle">Paused</h2>
-<button id="resume">Resume</button> <button id="help">Controls</button>
+<div id="postgame" hidden>
+<p>Explore the world you formed. Discover every element and complete every recipe to learn its name.</p>
+<button id="explore">Enter Planet</button>
+</div>
+<button id="resume">Resume</button> <button id="help">Controls</button> <button id="replayChapter">Replay wave intro</button> <button id="replayOpening">Replay opening</button>
 <button id="menuGallery">Periodic table</button>
-<details><summary>Sandbox controls</summary>
+<p>Hold E to react instead of switching particles. In waves 15 and 16, use R to cycle remaining recipes or choose one here.</p>
+<label>Substances key <input id="binding" size="1" maxlength="1" value="B"></label>
+<div id="chooseRecipe" hidden><label>Next recipe <select id="recipePicker"></select></label></div>
+<details><summary>Planet controls</summary>
+<p>Hold 1 to eject protons, 2 for neutrons or 3 for electrons. Keep one proton. Press X to break bonds first. Nuclei here never decay.</p>
+<label>Starting element <select id="elementPicker"></select></label>
+<button id="playAtom">Play as atom</button> <button id="playNucleus">Play as nucleus</button>
+<label>Practice recipe <select id="practicePicker"></select></label>
+<button id="practice">Start practice</button>
 <label>Arena population on spawn <output id="popValue">36</output><input id="population" type="range" min="8" max="72" value="36"></label>
-<label><input id="reactions" type="checkbox" checked> Nuclear reactions</label>
-<button id="sandbox">Free sandbox</button> <button id="reset">Restart tutorial</button></details></dialog>
+<label><input id="reactions" type="checkbox" checked> Planet reactions</label>
+<button id="planet">Explore Planet</button> <button id="reset">Restart tutorial</button></details></dialog>
 <dialog id="gallery" aria-labelledby="galleryTitle"><h2 id="galleryTitle">Periodic table</h2>
 <div id="lightElements" aria-label="Playable elements"></div>
-<p id="elementHint" role="tooltip" hidden></p><h3>Discovered isotopes</h3><ul id="isotopes"></ul><button id="closeGallery">Close <kbd>G / Esc</kbd></button></dialog>
-<section id="film" hidden aria-label="Cosmic timeline"><p id="caption" aria-live="polite"></p><button id="skipFilm">Skip opening</button></section>
-<script src="cosmos.js"></script><script>
+<div id="elementHint" role="tooltip" hidden></div><h3 id="listTitle">Discovered isotopes</h3><ul id="isotopes"></ul><button id="closeGallery">Close <kbd>G / Esc</kbd></button></dialog>
+<section id="chapter" aria-labelledby="chapterTitle" hidden>
+  <header id="chapterHeading"><div id="chapterIndex"></div><h2 id="chapterTitle"></h2><div id="chapterScale"></div></header>
+  <canvas id="chapterArt" width="960" height="300" aria-hidden="true"></canvas>
+  <div id="chapterCopy" aria-live="polite"><p id="chapterStory"></p><strong id="chapterGoal"></strong></div>
+  <footer><div><span id="chapterFill"></span></div><button id="chapterPause"><span id="pauseLabel">Pause</span> <kbd>P</kbd></button><button id="chapterSkip"><span id="skipLabel">Play</span> <kbd>Space</kbd></button></footer>
+</section>
+<script src="matter.js"></script><script src="cosmos.js"></script><script src="hud.js"></script><script src="transitions.js"></script><script>
 'use strict';
 const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(el => [el.id,el]));
 let half = 190;
 const step = 1/120, keys = new Set();
-let wave=1, samples=0, survey=null;
-const elements=['','Hydrogen','Helium','Lithium','Beryllium','Boron','Carbon','Nitrogen','Oxygen','Fluorine','Neon'];
-// Each environment spans two waves. Cluster size is a fraction of the arena radius.
-const epochs=[
-  ['Big Bang nucleosynthesis',3,0],['Primordial plasma',3,0],
-  ['Recombination',3,0],['Cosmic dark ages',3,0],
-  ['First stars',6,.19],['Early galaxies',6,.23],
-  ['Stellar evolution',10,.17],['Stellar ejecta',10,.29],
-  ['Solar nebula',10,.24],['Solar System formation',10,.19]
-];
-const epoch=()=>epochs[Math.min(9,Math.max(0,Math.floor((wave-3)/2)))];
+let wave=1, samples=0;
 const mainWave=()=>wave-2;
-const quota=()=>2+Math.floor((mainWave()-1)/5);
-function placeSurvey(){
-  const angle=Math.random()*2*Math.PI,range=Math.min(half*.6,190+mainWave()*9);
-  const clamp=v=>Math.max(48-half,Math.min(half-48,v));
-  survey={x:clamp(player.x+Math.cos(angle)*range),y:clamp(player.y+Math.sin(angle)*range)};
-}
-function waveStatus(){
-  ui.objective.textContent='Wave '+mainWave()+'/20 · '+epoch()[0]+' · '+cosmicSky.ages[Math.floor((wave-3)/2)]+' · Survey rings '+samples+'/'+quota();
-}
-function beginMain(number){
-  wave=number+2;samples=0;
-  bodies=[player];populateArena();placeSurvey();waveStatus();
-}
 function runMain(){
-  if(survey && Math.hypot(player.x-survey.x,player.y-survey.y)<24+radius(player)){
-    samples++;
-    if(samples<quota())placeSurvey();else survey=null;
-    waveStatus();
-  }
-  if(samples>=quota()){
-    if(mainWave()<20)beginMain(mainWave()+1);
-    else{wave=23;startFilm('ending');ui.objective.textContent='Run complete · Solar System formed';announce('All 20 waves complete')}
+  finishHandoff();
+  if(samples<stage()[5]){refreshTarget();replenish();return}
+  if(mainWave()<20)startStage(mainWave()+1);
+  else{
+    wave=23;startFilm('ending');
+    ui.objective.textContent='Run complete · Solar System formed';
   }
 }
 let bodies, player, paused, clock, last = 0, debt = 0, messageUntil = 0;
 function particle(z,n,x,y,vx=0,vy=0) {
-  return {z,n,x,y,vx,vy,grace:0};
+  return {z,n,e:z+n?0:1,x,y,vx,vy,grace:0};
 }
-const mass = b => b.z+b.n || 0.1;
-const radius = b => b.z+b.n ? 8*Math.sqrt(mass(b))+2 : 4;
-function targetHalf(){
-  const stage=wave===0 ? 650 : wave<3 ? 190 : 310+40*(wave-3);
-  return stage*Math.pow(mass(player),0.18);
+function mass(b){
+  if(b.bulk)return b.units;
+  if(b.atoms)return b.atoms.reduce((sum,a)=>sum+a.z+a.n,0);
+  return b.z+b.n || .1;
 }
-function resizeArena(){
-  const next=half+(targetHalf()-half)*Math.min(1,step*.8);
+function radius(b){
+  if(b.bulk==='Cloud')return 32;
+  if(b.bulk)return 9+6*Math.sqrt(b.units);
+  const view=waveView();
+  if(b.bonds?.length)return structureLayout(b,view).extent;
+  return unitRadius(b.atoms?.[0]||b,view);
+}
+function environment(){
+  const number=mainWave();
+  const [density,speed,pull]=environments[number-1];
+  const age=clock-stageStarted;
+  const expanding=number===12;
+  const from=number===7?9:expanding?27:density;
+  const t=Math.min(1,Math.max(age/36,samples/stage()[5]));
+  const blend=t*t*(3-2*t);
+  return {density:from+(density-from)*blend,speed,pull:expanding?pull*(1-blend):pull};
+}
+// Small artistic expansion bias per wave. Local collapse can still dominate.
+function expansionFactor(){
+  return 1+.0065*wave;
+}
+function targetHalf(env){
+  if(!stage())return wave===0?(practiceRule?650:600)*Math.pow(mass(player),.18):190*expansionFactor();
+  // Area scales with population, so a low population setting still feels dense.
+  // Merging gas changes the count of circles, not the volume of the cloud.
+  const gas=stage()[4]==='Gas';
+  const population=gas?Math.max(24,Number(ui.population.value)):Math.max(8,bodies.length-1);
+  const base=345*Math.sqrt(population/36*100/env.density);
+  const clearance=waveView()==='atoms'?1.22:1;
+  return Math.max(gas?600:215,base*clearance,radius(player)+100)*expansionFactor();
+}
+function resizeArena(env){
+  const next=half+(targetHalf(env)-half)*(1-Math.exp(-step*.86));
   const scale=next/half;
-  for(const b of bodies){b.x*=scale;b.y*=scale}
-  if(survey){survey.x*=scale;survey.y*=scale}
+  for(const b of bodies)if(b.bulk!=='Cloud'){b.x*=scale;b.y*=scale}
   half=next;
 }
-function populateArena(){
-  const active=wave>=3 && wave<=22;
-  const cluster=active ? epoch()[2] : 0;
-  const centers=Array.from({length:3},()=>({x:(Math.random()-.5)*half*1.35,y:(Math.random()-.5)*half*1.35}));
-  const count=Number(ui.population.value)+(active?Math.floor(mainWave()/2):0);
-  for(let i=0;i<count;i++){
-    const angle=Math.random()*2*Math.PI, distance=(0.18+0.76*Math.sqrt(Math.random()))*half;
-    let x=Math.cos(angle)*distance,y=Math.sin(angle)*distance;
-    if(cluster && i%4!==0){
-      const center=centers[i%3];x=center.x+x*cluster;y=center.y+y*cluster;
-    }
-    const speed=active?80+mainWave()*7:90;
-    const drift=active && i%7===0 ? 1.8 : 1;
-    bodies.push(particle(i%3===0?1:0,i%3===1?1:0,x,y,(Math.random()-.5)*speed*drift,(Math.random()-.5)*speed*drift));
+function drift(body,env,centre){
+  if((body.hotUntil>clock && freeNucleon(body)) ||
+     (body.coastUntil>clock && flybyParticle(body)))return;
+  const dx=(centre?.x||0)-body.x,dy=(centre?.y||0)-body.y;
+  const force=env.pull*step/Math.max(half*.65,Math.hypot(dx,dy));
+  body.vx+=dx*force;body.vy+=dy*force;
+  const speed=Math.hypot(body.vx,body.vy);
+  if(speed>0){
+    const desired=env.speed*(body.thermal??=.62+Math.random()*.62);
+    const factor=Math.min(1.45*env.speed/speed,1+(desired/speed-1)*step*.9);
+    body.vx*=factor;body.vy*=factor;
   }
- }
+}
+function populateArena(){
+  // Stratified sampling keeps small arenas close to the bulk composition.
+  const count=Number(ui.population.value),offset=Math.random();
+  for(let i=0;i<count;i++){
+    const spec=planetAtom((i+offset)/count);
+    const r=radius(spec);
+    let x,y;
+    for(let attempt=0;attempt<40;attempt++){
+      const angle=Math.random()*2*Math.PI,distance=(half-r)*Math.sqrt(Math.random());
+      x=Math.cos(angle)*distance;y=Math.sin(angle)*distance;
+      if(bodies.every(b=>Math.hypot(b.x-x,b.y-y)>radius(b)+r+6))break;
+    }
+    bodies.push(Object.assign(particle(0,0,x,y,Math.random()*90-45,Math.random()*90-45),spec));
+  }
+}
+let practiceRule=null,firstIntroPending=false,nextEjection=0;
 function reset(){
-  endingFinished=false;ui.menuTitle.textContent='Paused';skyPhase=0;survey=null;half=190;wave=1;player=particle(1,0,0,0);
+  if(waveIntro)endWaveIntro();
+  firstIntroPending=true;
+  practiceRule=null;nextEjection=nextArrival=0;
+  pendingSeed=handoff=targetBody=deliveryPan=null;
+  ui.postgame.hidden=true;
+  resetGuidance();
+  scaleChange=null;
+  endingFinished=false;ui.resume.textContent='Resume';ui.menuTitle.textContent='Paused';skyPhase=0;targetBody=null;marker.x=marker.y=0;half=190;wave=1;player=particle(1,0,0,0);
   discover(player);
   bodies=[player,particle(0,1,45,0),particle(0,0,-60,-45,5,7)];
-  ui.objective.textContent='Tutorial 1 / 2 · Bind one neutron to form deuterium';
   paused=false;clock=0;debt=0;messageUntil=0;ui.notice.textContent='';
 }
 function advanceWave(){
-  if(wave===1 && player.z===1 && player.n===1){
-    wave=2;ui.objective.textContent='Tutorial 2 / 2 · Form helium-4 with two protons and two neutrons';
-    bodies.push(particle(1,0,player.x+55,player.y-18),particle(0,1,player.x+95,player.y+16));
-    announce('Deuterium formed');
-  }else if(wave===2 && player.z===2 && player.n===2){
-    beginMain(1);
-    announce('Helium-4 formed · Enter the white survey rings');
+  if(wave!==1 && wave!==2)return;
+  if(wave===1 && player.z===1 && player.n===1 && !player.atoms){
+    wave=2;
+    arrive(atomOf('H',1));
+    arrive({z:0,n:1,e:0});
+  }else if(wave===2 && player.z===2 && player.n===2 && !player.atoms){
+    startStage(1);
+  }else if(!player.atoms && !player.e && !bodies.some(b=>b!==player && canFuse(player,b))){
+    // A stray electron may have neutralised the only remaining proton.
+    arrive(player.n<=player.z && player.n<2?{z:0,n:1,e:0}:atomOf('H',1));
   }
 }
 const discoveryKey='bigBang.isotopes.v1';
@@ -143,8 +274,8 @@ let discoveries={};
 try{
   const saved=JSON.parse(localStorage.getItem(discoveryKey)||'{}');
   for(const [z,masses] of Object.entries(saved)){
-    if(Number.isInteger(+z) && +z>=1 && +z<=10 && Array.isArray(masses)){
-      discoveries[z]=[...new Set(masses.filter(a=>Number.isInteger(a)&&a>=+z&&a<=24))];
+    if(Number.isInteger(+z) && +z>=1 && +z<elements.length && Array.isArray(masses)){
+      discoveries[z]=[...new Set(masses.filter(a=>Number.isInteger(a)&&a>=+z&&Number.isSafeInteger(a)))];
     }
   }
 }catch{}
@@ -156,50 +287,64 @@ function discover(body){
   try{localStorage.setItem(discoveryKey,JSON.stringify(discoveries))}catch{}
   return true;
 }
-function announce(s){ui.notice.textContent=s;messageUntil=clock+2}
+function announce(s,seconds=2){ui.notice.textContent=s;messageUntil=clock+seconds}
 function collide(a,b){
   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),overlap=radius(a)+radius(b)-d;
   if(overlap<=0)return;
   const nx=d?dx/d:1,ny=d?dy/d:0,m=mass(a),k=mass(b),sum=m+k;
   const relative=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
   const speed=Math.hypot(a.vx-b.vx,a.vy-b.vy);
-  if(ui.reactions.checked && relative<=0 && a.grace<=0 && b.grace<=0 && a.z+a.n && b.z+b.n){
-    const z=a.z+b.z,n=a.n+b.n;
-    if(z>=1 && z<=(wave>=3?epoch()[1]:2) && n>=1 && n<=(wave>=3?Math.min(z+2,epoch()[1]+1):2) && z<=n+1){
-      a.vx=(a.vx*m+b.vx*k)/sum;a.vy=(a.vy*m+b.vy*k)/sum;
-      a.x=(a.x*m+b.x*k)/sum;a.y=(a.y*m+b.y*k)/sum;
-      a.z=z;a.n=n;b.removed=true;
-      if(a===player)announce(discover(a)?'Discovered '+elements[a.z]+'-'+(a.z+a.n):'Nuclei bound');
-      return;
-    }
+  if(relative<=0 && (wave!==0 || ui.reactions.checked) && stageContact(a,b,speed,-relative))return;
+  if(a.bulk==='Cloud' || b.bulk==='Cloud'){
+    const moving=a.bulk==='Cloud'?b:a,sign=moving===a?-1:1;
+    moving.x+=sign*nx*overlap;moving.y+=sign*ny*overlap;
+    if(relative<0){moving.vx-=sign*1.85*relative*nx;moving.vy-=sign*1.85*relative*ny}
+    return;
   }
   a.x-=nx*overlap*k/sum;a.y-=ny*overlap*k/sum;b.x+=nx*overlap*m/sum;b.y+=ny*overlap*m/sum;
   if(relative>=0)return;
   const impulse=-1.85*relative/(1/m+1/k);
   a.vx-=nx*impulse/m;a.vy-=ny*impulse/m;b.vx+=nx*impulse/k;b.vy+=ny*impulse/k;
-  if(ui.reactions.checked && speed>215 && a.z+a.n && b.z+b.n){
+  if((wave!==0 || ui.reactions.checked) && speed>360 && a.z+a.n && b.z+b.n && !a.atoms && !b.atoms && !a.e && !b.e && !a.bulk && !b.bulk){
     for(const body of [a,b]){
-      if(body.z+body.n<=1 || body.grace>0)continue;
+      if(body.z+body.n<=1 || body.z+body.n>4 || body.grace>0 || body===handoff)continue;
       const sign=body===a?-1:1, ejectProton=body.n===0?1:0;
       body.z-=ejectProton;body.n-=1-ejectProton;
       const gap=radius(body)+12;
       const chip=particle(ejectProton,1-ejectProton,body.x+sign*nx*gap,body.y+sign*ny*gap,body.vx+sign*nx*90,body.vy+sign*ny*90);
       body.vx-=sign*nx*90/mass(body);body.vy-=sign*ny*90/mass(body);
       chip.grace=body.grace=0.45;bodies.push(chip);
-      if(body===player){discover(body);announce('Nucleon ejected')}
+      if(body===player){discover(body);syncObjective();announce('Nucleon ejected')}
     }
   }
 }
 function tick(){
+  if(waveIntro){advanceIntro();return}
+  const previousWave=wave;
   clock+=step;
-  const targetPhase=Math.max(0,Math.min(9,Math.floor((wave-3)/2)));
+  if(wave===0 && clock>=nextEjection){
+    const held=['1','2','3'].find(key=>keys.has(key));
+    if(held){ejectPlanetParticle(held);nextEjection=clock+.09}
+  }
+  for(const b of bodies)tickDecay(b);
+  if(stage() || (wave===0 && ui.reactions.checked)){
+    for(let i=0;i<bodies.length;i++){
+      for(let j=i+1;j<bodies.length;j++)pairForce(bodies[i],bodies[j]);
+    }
+  }
+  const targetPhase=stage() ? [0,1,2,2,3,3,3,4,4,5,6,7,7,7,7,7,8,8,9,9][mainWave()-1] : 0;
   skyPhase+=Math.sign(targetPhase-skyPhase)*Math.min(Math.abs(targetPhase-skyPhase),step*.55);
-  resizeArena();
+  const env=stage()?environment():null;
+  const centre=bodies.find(b=>b.bulk==='Cloud');
+  resizeArena(env);
   const down=(a,b)=>Number(keys.has(a)||keys.has(b));
   const x=down('d','arrowright')-down('a','arrowleft'), y=down('s','arrowdown')-down('w','arrowup');
-  const length=Math.hypot(x,y)||1, target=(keys.has('shift')?335:105)/Math.pow(mass(player),0.12);
-  player.vx+=(target*x/length-player.vx)*6*step;player.vy+=(target*y/length-player.vy)*6*step;
+  const length=Math.hypot(x,y)||1, target=movementSpeed(player,keys.has('shift'));
+  player.vx+=(target*x/length-player.vx)*steeringRate*step;player.vy+=(target*y/length-player.vy)*steeringRate*step;
   for(const b of bodies){
+    if(b.bulk==='Cloud')continue;
+    if(centre)cloudGravity(b,centre,step);
+    if(env && b!==player)drift(b,env,centre);
     b.grace-=step;b.x+=b.vx*step;b.y+=b.vy*step;
     for(const axis of ['x','y']){
       const edge=half-radius(b);
@@ -210,133 +355,182 @@ function tick(){
   for(let i=0;i<count;i++)for(let j=i+1;j<count;j++)if(!bodies[i].removed&&!bodies[j].removed)collide(bodies[i],bodies[j]);
   bodies=bodies.filter(b=>!b.removed);
   if(wave>=3 && wave<=22)runMain();else advanceWave();
+  if(stage())trackTarget();
+  updateGuidance();
+  updateEscapeHint(wave===previousWave?centre:null);
+  if(wave!==previousWave && !movie)beginWaveIntro();
+  if(practiceRule)practiceStep();
+  else if(wave===0 && clock>=nextArrival && bodies.length<=Number(ui.population.value)){
+    arrive(planetAtom());
+    nextArrival=clock+.35;
+  }
+  if(wave===0)checkPlanetReveal();
   if(clock>messageUntil)ui.notice.textContent='';
 }
 function draw(){
   const w=innerWidth,h=innerHeight,r=devicePixelRatio||1;
   if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r);}
-  ctx.setTransform(r,0,0,r,0,0);cosmicSky.background(ctx,w,h,skyPhase,clock);
+  ctx.setTransform(r,0,0,r,0,0);
   if(movie){drawFilm(w,h);return}
-  ctx.translate(w/2-player.x,h/2-player.y);
-  ctx.strokeStyle='#627183';ctx.strokeRect(-half,-half,2*half,2*half);
+  cosmicSky.background(ctx,w,h,skyPhase,clock);
+  if(waveIntro)drawWaveIntro();
+  else renderHud();
+  if(scaleChange){drawScaleChange(w,h);return}
+  ctx.translate(w/2,h/2);
+  ctx.translate(-player.x,-player.y);
+  if(deliveryPan){
+    const t=Math.min(1,(clock-deliveryPan.start)/.32);
+    const remaining=1-t*t*(3-2*t);
+    ctx.translate((player.x-deliveryPan.x)*remaining,(player.y-deliveryPan.y)*remaining);
+    if(t===1)deliveryPan=null;
+  }
+  if(wave>0)cosmicFields.rim(ctx,half,clock);
+  else{ctx.strokeStyle='#627183';ctx.strokeRect(-half,-half,2*half,2*half)}
+  cosmicFields.gravity(ctx,bodies,clock);
+  if(stage() && environment().pull>0 && !bodies.some(b=>b.bulk==='Cloud')){
+    cosmicFields.pulse(ctx,0,0,6,Math.min(half*.55,190),clock,.34);
+  }
   ctx.fillStyle='#314056';
-  for(let x=-half;x<half;x+=55)for(let y=-half;y<half;y+=55)ctx.fillRect(x,y,2,2);
-  if(survey){
-    ctx.strokeStyle='white';ctx.lineWidth=1.5;ctx.setLineDash([5,5]);
-    ctx.beginPath();ctx.arc(survey.x,survey.y,24,0,2*Math.PI);ctx.stroke();ctx.setLineDash([]);
-    const dx=survey.x-player.x,dy=survey.y-player.y;
-    if(Math.abs(dx)>w/2-35||Math.abs(dy)>h/2-70){
-      const scale=Math.min((w/2-35)/Math.max(1,Math.abs(dx)),(h/2-70)/Math.max(1,Math.abs(dy)));
+  const firstGridLine=-Math.floor(half/55)*55;
+  for(let x=firstGridLine;x<half;x+=55)for(let y=firstGridLine;y<half;y+=55)ctx.fillRect(x,y,2,2);
+  if(!waveIntro && hintVisible()){
+    ctx.strokeStyle='white';ctx.lineWidth=1.5;
+    const dx=marker.x-player.x,dy=marker.y-player.y;
+    if(Math.abs(dx)>w/2-35||Math.abs(dy)>Math.max(20,h/2-148)){
+      const scale=Math.min((w/2-35)/Math.max(1,Math.abs(dx)),(Math.max(20,h/2-148))/Math.max(1,Math.abs(dy)));
       ctx.save();ctx.translate(player.x+dx*scale,player.y+dy*scale);ctx.rotate(Math.atan2(dy,dx));
       ctx.beginPath();ctx.moveTo(-7,-5);ctx.lineTo(0,0);ctx.lineTo(-7,5);ctx.stroke();ctx.restore();
     }
   }
-  for(const b of bodies){
-    const total=b.z+b.n;
-    for(let i=0;i<Math.max(1,total);i++){
-      const angle=i*2*Math.PI/total||0, spread=total>1?radius(b)*0.48:0;
-      ctx.fillStyle=!total?'#71bbff':i<b.z?'#fa7668':'#b6c4d4';ctx.beginPath();
-      ctx.arc(b.x+spread*Math.cos(angle),b.y+spread*Math.sin(angle),total?8:4,0,2*Math.PI);ctx.fill();
-    }
+  // Gas sits in front of the arena particles, while the player stays legible.
+  function drawBody(b){
+    ctx.save();ctx.translate(b.x,b.y);paintMatter(ctx,b,clock);ctx.restore();
   }
+  for(const b of bodies)if(b!==player && b.bulk!=='Cloud')drawBody(b);
+  const cloud=bodies.find(b=>b.bulk==='Cloud');
+  if(cloud)drawBody(cloud);
+  if(!waveIntro)drawBody(player);
+  if(!waveIntro && hintVisible()){
+    ctx.save();ctx.translate(marker.x,marker.y);
+    ctx.strokeStyle='white';ctx.setLineDash([3,4]);ctx.beginPath();
+    ctx.arc(0,0,radius(targetBody)+5,0,2*Math.PI);ctx.stroke();
+    ctx.fillStyle='white';ctx.font='12px system-ui';ctx.textAlign='center';
+    if(marker.elapsed===1)ctx.fillText(bodyLabel(targetBody),0,-radius(targetBody)-10);
+    ctx.restore();
+  }
+  if(waveIntro)return;
   ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(player.x,player.y,radius(player)+5,0,2*Math.PI);ctx.stroke();
   ctx.fillStyle='white';ctx.font='13px system-ui, sans-serif';ctx.textAlign='center';
-  ctx.fillText(elements[player.z]+'-'+(player.z+player.n),player.x,player.y+radius(player)+23);
+  ctx.fillText(bodyLabel(player),player.x,player.y+radius(player)+23);
   drawAtom();
 }
+function drawScaleChange(w,h){
+  const {previous,view,oldField,elapsed}=scaleChange;
+  const progress=Math.min(1,elapsed/1.6);
+  const blend=progress*progress*(3-2*progress);
+  ctx.save();
+  ctx.translate(w/2,h/2);
+  ctx.save();ctx.translate(-player.x,-player.y);cosmicFields.rim(ctx,half,clock+elapsed);ctx.restore();
+  // Keep the field registered with the same camera throughout the handoff.
+  for(const [field,style,opacity] of [[oldField,view,1-blend],[bodies.slice(1),waveView(),blend]]){
+    ctx.save();ctx.globalAlpha=opacity*.55;
+    ctx.save();ctx.translate(-player.x,-player.y);
+    cosmicFields.gravity(ctx,field,clock+elapsed);
+    ctx.restore();
+    for(const body of field){
+      ctx.save();ctx.translate(body.x-player.x,body.y-player.y);
+      paintMatter(ctx,body,clock,style);ctx.restore();
+    }
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.globalAlpha=1-blend;
+  ctx.scale(1-.75*blend,1-.75*blend);
+  paintMatter(ctx,previous,clock,view);
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha=blend;
+  ctx.scale(.4+.6*blend,.4+.6*blend);
+  paintMatter(ctx,player,clock);
+  ctx.restore();
+  ctx.restore();
+}
 function drawAtom(){
-  const g=ui.atom.getContext('2d'), total=player.z+player.n;
-  g.clearRect(0,0,96,80);g.strokeStyle='#999';g.beginPath();g.arc(48,40,player.z>2?16:29,0,Math.PI*2);g.stroke();
-  if(player.z>2){g.beginPath();g.arc(48,40,30,0,Math.PI*2);g.stroke()}
-  function dot(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
-  for(let i=0;i<total;i++){
-    const angle=i*2*Math.PI/total,offset=total>1?4:0;
-    dot(48+offset*Math.cos(angle),40+offset*Math.sin(angle),4,i<player.z?'white':'#888');
+  const g=ui.atom.getContext('2d');
+  g.clearRect(0,0,96,80);g.save();g.translate(48,40);
+  const fit=Math.min(1,37/radius(player));
+  g.scale(fit,fit);paintMatter(g,player,clock);g.restore();
+  ui.preview.textContent=player.bulk?'Aggregate':player.atoms?'Structure':'Composition';
+  if(player.bulk){
+    const scales={ 'Dust grain':'μm',Pebble:'mm–cm',Planetesimal:'km',Protoplanet:'thousands of km' };
+    ui.counts.textContent=player.units+' units · '+(scales[player.bulk]||'gas parcels');return;
   }
-  for(let i=0;i<player.z;i++){
-    const outer=i>=2,count=outer?player.z-2:Math.min(player.z,2);
-    const orbit=player.z<=2?29:outer?30:16;
-    const angle=clock*.6+(outer?i-2:i)*2*Math.PI/count;
-    dot(48+orbit*Math.cos(angle),40+orbit*Math.sin(angle),3,'white');
-  }
-  ui.counts.textContent=player.z+' p · '+player.n+' n · '+player.z+' e';
+  const parts=player.atoms||[player];
+  const decayAt=Math.min(...parts.map(a=>a.decayAt??Infinity));
+  if(Number.isFinite(decayAt))ui.preview.textContent='Decay in '+Math.max(0,decayAt-clock).toFixed(1)+' s';
+  const count=key=>parts.reduce((total,a)=>total+a[key],0);
+  ui.counts.textContent=count('z')+' p · '+count('n')+' n · '+count('e')+' e · Charge '+chargeOf(player);
 }
 let skyPhase=0, movie=null, filmTime=0, endingFinished=false;
-function startFilm(kind){
-  movie=kind;filmTime=0;debt=0;keys.clear();
-  ui.film.hidden=false;document.body.classList.add('cinematic');
-  ui.skipFilm.textContent=kind==='opening'?'Skip opening':'Skip recap';
-  ui.skipFilm.focus();
-}
-function finishFilm(){
-  const ending=movie==='ending';
-  movie=null;ui.film.hidden=true;document.body.classList.remove('cinematic');
-  last=performance.now();debt=0;keys.clear();
-  if(ending){endingFinished=true;pauseGame();ui.menuTitle.textContent='Run complete'}
-  else if(!seen)controls();
-}
-function drawFilm(w,h){
-  let caption;
-  if(movie==='opening'){
-    cosmicSky.background(ctx,w,h,0,filmTime);
-    cosmicSky.quarks(ctx,w,h,filmTime);
-    caption=filmTime<9?'The early universe was hot and dense.':filmTime<20?'As space expanded, the quark plasma cooled.':'Quarks bound together to form protons and neutrons.';
-  }else{
-    const phase=Math.min(9,filmTime/6);
-    cosmicSky.background(ctx,w,h,phase,filmTime);
-    const size=Math.min(w,h);
-    if(filmTime<12){
-      ctx.fillStyle='#f09a87';ctx.beginPath();ctx.arc(w/2,h/2,10,0,Math.PI*2);ctx.fill();
-      const distance=25+Math.max(0,6-filmTime)*size*.04;
-      ctx.fillStyle='#88b6df';ctx.beginPath();ctx.arc(w/2+Math.cos(filmTime)*distance,h/2+Math.sin(filmTime)*distance,4,0,Math.PI*2);ctx.fill();
-    }
-    caption=filmTime<12?'As the universe cooled, nuclei captured electrons to form atoms.':filmTime<24?'Gravity drew gas into clouds.':filmTime<36?'The first stars lit up. Fusion built heavier nuclei inside stars.':filmTime<48?'Dying stars returned enriched material to space.':filmTime<54?'A cloud collapsed into the rotating solar nebula.':'About 4.6 billion years ago, the Sun and planets took shape.';
-  }
-  if(ui.caption.textContent!==caption)ui.caption.textContent=caption;
-}
-ui.skipFilm.onclick=finishFilm;
 function frame(now){
   const dt=Math.min(Math.max(0,(now-last)/1000),.08);last=now;
   if(movie){
-    if(!document.hidden)filmTime+=dt;
-    if(filmTime>=(movie==='opening'?32:64))finishFilm();
-  }else if(!paused && !endingFinished){
+    if(!document.hidden && !filmPaused)filmTime+=dt;
+    if(filmTime>=films[movie].length*filmBeat)finishFilm();
+  }else if(!paused && !endingFinished && !document.hidden){
     debt+=dt;
     while(debt>=step && !movie){debt-=step;tick()}
   }
   draw();requestAnimationFrame(frame);
 }
-function refreshDiscoveries(){
+let substanceKey='b';
+function bindGallery(value){
+  const key=value.toLowerCase();
+  if(/^[a-z]$/.test(key)&&!'wasdpgxre'.includes(key))substanceKey=key;
+  ui.binding.value=ui.shortcut.textContent=substanceKey.toUpperCase();
+  try{localStorage.setItem('bigBang.substanceKey',substanceKey)}catch{}
+}
+try{bindGallery(localStorage.getItem('bigBang.substanceKey')||'b')}catch{}
+ui.binding.onchange=()=>bindGallery(ui.binding.value);
+ui.substances.onclick=()=>toggleGallery(true);
+function refreshDiscoveries(compounds){
+  ui.galleryTitle.textContent=compounds?'Substances · '+unlocked.size+'/'+recipes.length:'Periodic table ('+Object.values(discoveries).filter(list=>list.length).length+'/118)';
+  ui.lightElements.classList.toggle('compounds',compounds);
+  ui.listTitle.hidden=ui.isotopes.hidden=compounds;
+  ui.closeGallery.textContent='Close · Esc';
   ui.lightElements.replaceChildren();
-  ui.elementHint.hidden=true;
-  for(const [i,symbol] of 'H He Li Be B C N O F Ne'.split(' ').entries()){
+  hideSpeciesHint();
+  const entries=compounds?recipes.map(r=>r.formula):symbols.slice(1);
+  for(const [i,symbol] of entries.entries()){
     const tile=document.createElement('button');
-    const known=Boolean(discoveries[i+1]?.length);
-    if(known){
-      const icon=document.createElement('canvas');icon.width=icon.height=56;
-      const g=icon.getContext('2d'),count=discoveries[i+1][0];
-      for(let j=0;j<count;j++){
-        const angle=j*2.4,r=16*Math.sqrt(j/count);
-        g.beginPath();g.arc(28+r*Math.cos(angle),28+r*Math.sin(angle),Math.max(4,10-Math.sqrt(count)),0,Math.PI*2);
-        g.fillStyle=j<i+1?'#eee':'#888';g.fill();g.strokeStyle='#333';g.stroke();
-      }
-      const label=document.createElement('small');label.textContent=symbol;tile.append(icon,label);
-    }else tile.textContent='?';
-    tile.className=known?'known':'';
-    const description=known
-      ? elements[i+1]+' · Atomic number '+(i+1)+' · '+discoveries[i+1].map(a=>symbol+'-'+a).join(', ')
-      : 'Undiscovered element';
-    tile.setAttribute('aria-label',description);
-    function show(x,y){
-      const hint=ui.elementHint;
-      hint.textContent=description.replaceAll(' · ','\n');
-      hint.hidden=false;
-      hint.style.left=Math.max(4,Math.min(x+10,innerWidth-hint.offsetWidth-4))+'px';
-      hint.style.top=(y+12+hint.offsetHeight<innerHeight?y+12:Math.max(4,y-hint.offsetHeight-8))+'px';
+    if(!compounds){
+      const z=i+1;
+      const starts=[1,3,11,19,37,55,87];
+      const row=starts.filter(start=>z>=start).length;
+      const fBlock=(z>=57&&z<=71)||(z>=89&&z<=103);
+      let column=z-starts[row-1]+1;
+      if(z===2)column=18;
+      if((row===2||row===3)&&column>2)column+=10;
+      if(row>=6&&column>17)column-=14;
+      tile.style.gridRow=fBlock?row+2:row;
+      tile.style.gridColumn=column;
     }
-    tile.onpointerenter=tile.onpointermove=e=>show(e.clientX,e.clientY);
-    tile.onfocus=tile.onclick=()=>{const box=tile.getBoundingClientRect();show(box.left,box.bottom)};
-    tile.onpointerleave=tile.onblur=()=>{ui.elementHint.hidden=true};
+    const known=compounds?unlocked.has(symbol):Boolean(discoveries[i+1]?.length);
+    if(!known){
+      bindSpecies(tile,null,compounds?'Undiscovered substance':'Undiscovered element');
+    }else{
+      if(compounds){
+        const r=recipes[i];
+        bindSpecies(tile,galleryCompound(r),r.name+' / '+r.formula,r.type);
+      }else{
+        const masses=discoveries[i+1];
+        const atom={...atomOf(symbol),n:masses[0]-i-1};
+        bindSpecies(tile,atom,elements[i+1]+' / '+symbol,
+          'Discovered: '+masses.map(a=>symbol+'-'+a).join(', '));
+      }
+      const label=document.createElement('small');
+      label.textContent=symbol;tile.append(label);
+    }
     ui.lightElements.append(tile);
   }
   ui.isotopes.replaceChildren();
@@ -348,55 +542,196 @@ function refreshDiscoveries(){
   }
 }
 let galleryFromMenu=false;
-function toggleGallery(){
-  if(ui.intro.open)return;
+addEventListener('resize',hideSpeciesHint);
+ui.gallery.onscroll=ui.lightElements.onscroll=hideSpeciesHint;
+function toggleGallery(compounds=false){
+  hideSpeciesHint();
+  if(ui.intro.open || waveIntro)return;
   if(ui.gallery.open){
     ui.gallery.close();
     if(galleryFromMenu){ui.menu.showModal();ui.menuGallery.focus()}else resumeGame();
     return;
   }
   galleryFromMenu=ui.menu.open;ui.menu.close();
-  keys.clear();paused=true;refreshDiscoveries();ui.gallery.showModal();
+  keys.clear();paused=true;refreshDiscoveries(compounds===true);ui.gallery.showModal();
 }
 ui.galleryButton.onclick=ui.menuGallery.onclick=ui.closeGallery.onclick=toggleGallery;
 ui.gallery.oncancel=e=>{e.preventDefault();toggleGallery()};
 function pauseGame(){
+  hideSpeciesHint();
   if(movie||ui.intro.open||ui.menu.open||ui.gallery.open)return;
+  ui.replayOpening.hidden=endingFinished||wave!==1||!!waveIntro;
+  ui.replayChapter.hidden=wave===0 && !homeElement;
+  ui.replayChapter.textContent=endingFinished?'Replay ending':wave===0?'Replay discovery':'Replay wave intro';
+  const options=remainingRecipes();
+  ui.chooseRecipe.hidden=!!waveIntro || options.length<2 || !!player.atoms || !!scaleChange;
+  if(!ui.chooseRecipe.hidden){
+    ui.recipePicker.replaceChildren();
+    for(const r of options.sort((a,b)=>a.name.localeCompare(b.name))){
+      addOption(ui.recipePicker,r.formula,r.name+' / '+r.formula);
+    }
+    ui.recipePicker.value=recipe.formula;
+  }
+  markDiscoveries();
   keys.clear();paused=true;ui.menu.showModal();
 }
+function playFirstIntro(){
+  if(!firstIntroPending)return;
+  firstIntroPending=false;
+  if(wave===1)beginWaveIntro();
+}
 function resumeGame(){
+  if(endingFinished)reset();
   ui.menu.close();ui.intro.close();keys.clear();paused=false;debt=0;last=performance.now();
   ui.pauseButton.blur();
+  playFirstIntro();
+  if(wave===0)checkPlanetReveal();
 }
 function controls(){
   ui.menu.close();keys.clear();paused=true;ui.intro.showModal();
 }
 function enterArena(){
+  seen=true;
   try{localStorage.setItem('bigBang.controlsSeen','1')}catch{}
   resumeGame();
 }
 ui.intro.oncancel=e=>{e.preventDefault();enterArena()};
 ui.menu.oncancel=e=>{e.preventDefault();resumeGame()};
+ui.chapterSkip.onclick=()=>movie?finishFilm():endWaveIntro();
+ui.chapterPause.onclick=()=>movie?toggleFilmPause():pauseGame();
+ui.replayOpening.onclick=()=>{resumeGame();startFilm('opening')};
+ui.replayChapter.onclick=()=>{
+  if(endingFinished){ui.menu.close();startFilm('ending');return}
+  resumeGame();
+  if(wave===0 && homeElement)showPlanetReveal();else beginWaveIntro();
+};
 ui.start.onclick=enterArena;ui.resume.onclick=resumeGame;ui.pauseButton.onclick=pauseGame;ui.help.onclick=controls;
+function skipWave(){
+  if(waveIntro)endWaveIntro();
+  if(wave<=2){
+    // Leave the next tutorial with the nucleus it expects.
+    reframe(player,wave===1?{z:1,n:1,e:0}:atomOf('He',2));
+    advanceWave();
+  }else{
+    samples=stage()[5];
+    runMain();
+  }
+  updateEscapeHint(null);
+  if(!movie)beginWaveIntro();
+}
+// Movement keys are cleared by cinematics, but the modifier can stay held.
+let backtickHeld=false;
+const isBacktick=e=>e.code==='Backquote'||e.key==='\x60';
 addEventListener('keydown',e=>{
   const key=e.key.toLowerCase();
-  if(movie){if(key==='escape'){e.preventDefault();finishFilm()}return}
-  if(key==='g'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
-    e.preventDefault();if(!e.repeat)toggleGallery();return;
+  if(movie){
+    if(key==='escape'||key===' '||key==='p'){
+      e.preventDefault();
+      if(!e.repeat){if(key==='p')toggleFilmPause();else finishFilm()}
+    }
+    return;
+  }
+  if(!paused && wave>0 && !ui.gallery.open && !ui.intro.open && e.target!==ui.binding && e.target.tagName!=='SELECT'){
+    if(isBacktick(e)){backtickHeld=true;return}
+    if(backtickHeld && key==='w' && !e.ctrlKey && !e.metaKey && !e.altKey){
+      e.preventDefault();
+      if(!e.repeat)skipWave();
+      return;
+    }
+  }
+  if(waveIntro && !paused){
+    if(key==='escape'||key===' '||key==='p'){
+      e.preventDefault();
+      if(!e.repeat){if(key==='p')pauseGame();else endWaveIntro()}
+    }
+    return;
+  }
+  if(e.target===ui.binding || e.target.tagName==='SELECT')return;
+  if((key==='g'||key===substanceKey)&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+    e.preventDefault();if(!e.repeat)toggleGallery(key===substanceKey);return;
   }
   if(ui.gallery.open)return;
   if(key==='p'||(key==='escape'&&!paused)){
     e.preventDefault();if(!e.repeat&&!ui.intro.open){if(paused)resumeGame();else pauseGame()}return;
   }
   if(paused)return;
+  if(wave===0 && ['1','2','3'].includes(key) && !e.ctrlKey && !e.altKey && !e.metaKey){
+    e.preventDefault();
+    if(!e.repeat){
+      keys.add(key);ejectPlanetParticle(key);nextEjection=clock+.32;
+    }
+    return;
+  }
+  if(scaleChange && (key==='x'||key==='r'))return;
+  if(!e.repeat && key==='x' && !scaleChange && !movie && !paused)releaseBond();
+  if(!e.repeat && key==='r')changeRecipe();
   if(key.startsWith('arrow'))e.preventDefault();keys.add(key);
 });
-addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-addEventListener('blur',pauseGame);
-function freeSandbox(){
-  reset();wave=0;half=targetHalf();bodies=[player];populateArena();ui.objective.textContent='Sandbox';resumeGame();
+addEventListener('keyup',e=>{
+  if(isBacktick(e))backtickHeld=false;
+  keys.delete(e.key.toLowerCase());
+});
+addEventListener('blur',()=>{backtickHeld=false;pauseGame()});
+function enterPlanet(){
+  laboratory(symbols[planetAtom().z],false);
 }
-ui.sandbox.onclick=freeSandbox;
+function addOption(select,value,label){
+  const option=document.createElement('option');
+  option.value=value;option.textContent=label;select.append(option);
+}
+symbols.slice(1).forEach((symbol,i)=>addOption(ui.elementPicker,symbol,(i+1)+' '+elements[i+1]+' ('+symbol+')'));
+for(const r of [...recipes].sort((a,b)=>a.name.localeCompare(b.name))){
+  const label=r.name+' / '+r.formula;
+  addOption(ui.practicePicker,r.formula,label);
+}
+function markDiscoveries(){
+  // Keep both pickers in their usual order while making unfinished entries easy to spot.
+  for(const picker of [ui.elementPicker,ui.practicePicker]){
+    for(const option of picker.children){
+      const known=picker===ui.elementPicker?discoveries[symbols.indexOf(option.value)]?.length:unlocked.has(option.value);
+      if(known && !option.textContent.startsWith('\u2713 '))option.textContent='\u2713 '+option.textContent;
+    }
+  }
+}
+ui.recipePicker.onchange=()=>{
+  const r=recipes.find(r=>r.formula===ui.recipePicker.value);
+  if(completed.has(r.formula)){ui.recipePicker.value=recipe.formula;announce('Already delivered');return}
+  changeRecipe(r);
+};
+function laboratory(symbol,bare,rule=null){
+  reset();wave=0;practiceRule=rule;
+  Object.assign(player,atomOf(symbol,bare?symbols.indexOf(symbol):0));
+  discover(player);half=targetHalf();bodies=[player];
+  if(rule){ui.reactions.checked=true;practiceStep()}
+  else{
+    populateArena();
+    ui.objective.textContent='Planet / '+elements[player.z];
+  }
+  resumeGame();
+}
+function practiceStep(){
+  const r=practiceRule,parts=player.atoms||[player];
+  const correct=parts.every((a,i)=>symbols[a.z]===r.parts[i]);
+  if(correct && parts.length<r.parts.length){
+    const symbol=r.parts[parts.length];
+    const spec=atomOf(symbol,r.type==='Primordial ion'?1:0);
+    if(!bodies.some(b=>b!==player && sameSpecies(b,spec))){
+      const b=arrive(spec);
+      b.x=player.x+(player.x>0?-1:1)*(radius(player)+radius(b)+90);
+      b.y=player.y;b.vx=b.vy=0;
+    }
+  }
+  const label=player.product===r.formula?r.formula+' complete':'Build '+r.formula;
+  if(ui.objective.textContent!==label)ui.objective.textContent=label;
+}
+ui.playAtom.onclick=()=>laboratory(ui.elementPicker.value,false);
+ui.playNucleus.onclick=()=>laboratory(ui.elementPicker.value,true);
+ui.practice.onclick=()=>{
+  const r=recipes.find(r=>r.formula===ui.practicePicker.value);
+  laboratory(r.parts[0],false,r);
+};
+ui.explore.onclick=()=>{ui.reactions.checked=true;enterPlanet()};
+ui.planet.onclick=enterPlanet;
 ui.population.oninput=()=>{ui.popValue.value=ui.population.value};
 
 ui.reset.onclick=()=>{ui.reactions.checked=true;reset();resumeGame()};
