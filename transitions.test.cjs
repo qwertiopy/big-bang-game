@@ -142,19 +142,106 @@ for(const [key,part] of [['3','e'],['2','n'],['1','z']]){
   assert.equal(player[part],stopped);
 }
 const longest=recipes.find(r=>r.formula===formulaText('C100H202'));
+for(const rule of recipes){
+  practiceRule=rule;
+  player={...particle(0,0,0,0),...atomOf(rule.parts[0])};
+  bodies=[player];
+  spawnPracticeIngredients(rule);
+  assert.equal(bodies.length,rule.parts.length,rule.formula);
+  bodies.forEach((b,i)=>{
+    assert.equal(symbols[b.z],rule.parts[i]);
+    assert.equal(b.z-b.e,rule.type==='Primordial ion' && i===1?1:0);
+    assert.ok(Math.hypot(b.x,b.y)+radius(b)<targetHalf());
+  });
+}
+console.log('All recipe starting inventories passed');
 laboratory('C',false,longest);
+assert.equal(bodies.length,302);
+assert.equal(bodies.filter(b=>b.z===6).length,100);
+assert.equal(bodies.filter(b=>b.z===1).length,202);
+for(let i=0;i<240;i++)tick();
+assert.equal(bodies.length,302);
+assert.ok(bodies.every(b=>!b.atoms && !b.vx && !b.vy));
+
 for(let i=1;i<longest.parts.length;i++){
   assert.ok(stageContact(player,bodies[1],20));
-  bodies=[player];
+  bodies.splice(1,1);
   practiceStep();
+  assert.equal(bodies.length,longest.parts.length-i);
+  if(i===135){
+    // 100 carbons and 36 hydrogens, still building the backbone's side groups.
+    const partial=bodyLabel(player);
+    assert.ok(partial.length<35,partial);
+    assert.ok(!partial.includes('H-H'));
+  }
 }
 assert.equal(player.product,longest.formula);
+assert.equal(bodyLabel(player),formulaText('CH3\u2013(CH2)98\u2013CH3'));
+for(const [formula,label] of [
+  ['C2H6','CH3\u2013CH3'],['C2H4','H2C=CH2'],['C2H2','HC\u2261CH'],
+  ['C100H200','H2C=CH\u2013(CH2)97\u2013CH3'],['C100H198','HC\u2261C\u2013(CH2)97\u2013CH3'],
+  ['H2O','H\u2013O\u2013H'],['CO2','O=C=O'],['CH3OH','CH3\u2013OH'],['NaCl','NaCl']
+]){
+  const molecule=galleryCompound(recipes.find(r=>r.formula===formulaText(formula)));
+  assert.equal(bodyLabel(molecule),formulaText(label));
+  assert.equal(molecule.product,formulaText(formula));
+}
+for(const r of recipes)assert.ok(bodyLabel(galleryCompound(r)).length<40,r.formula);
+console.log('Structural labels passed');
 assert.ok(unlocked.has(player.product));
 assert.equal(player.atoms.length,302);
 assert.ok(radius(player)<=180);
+{
+  const {locations,scale}=structureLayout(player,'atoms');
+  const [x,y]=locations[4];
+  const probe=particle(0,0,player.x+x*scale,player.y+(y+50)*scale);
+  assert.equal(contactPatch(player,probe),null); // gap between folded rows
+  probe.y=player.y+y*scale;
+  assert.ok(contactPatch(probe,player));
+  const twin={...player,x:player.x+2*radius(player)-5};
+  assert.equal(contactPatch(twin,player),null);
+  twin.x=player.x+1;
+  assert.ok(contactPatch(twin,player)); // large-pair spatial index
+  const before=hitShape(player);
+  assert.equal(before.circles.length,302+301);
+  assert.equal(before.circles[301].r,atomSize*scale);
+  player.x=half-before.right+1;player.vx=1;
+  containBody(player);
+  assert.ok(Math.abs(player.x+before.right-half)<1e-8 && player.vx<0);
+  player.x=0;player.vx=0;
+}
 draw();
 releaseBond();practiceStep();
 assert.equal(player.atoms.length,301);
+assert.equal(hitShape(player).circles.length,301+300);
+{
+  const co=recipes.find(r=>r.formula==='CO');
+  player={...particle(0,0,0,0),...galleryCompound(co)};
+  const oxygen={...particle(0,0,0,30,0,-20),...atomOf('O')};
+  bodies=[player,oxygen];
+  collide(player,oxygen);
+  assert.equal(player.product,'CO');
+  assert.equal(oxygen.y,30);
+  // The oxygen at the far end is at (25,0). The contact normal is vertical.
+  oxygen.x=25;oxygen.y=19;
+  const patch=contactPatch(player,oxygen);
+  assert.deepEqual([patch.nx,patch.ny,patch.overlap],[0,1,1]);
+  const cloud={...particle(0,0,-44,0),bulk:'Cloud',units:1};
+  assert.equal(contactPatch(player,cloud),null);
+  cloud.x=66;
+  assert.ok(contactPatch(player,cloud));
+  collide(player,oxygen);
+  assert.equal(player.product,formulaText('CO2'));
+  assert.ok(oxygen.removed);
+  const h=particle(1,0,0,0);h.e=1;
+  practiceRule=null;clock=0;
+  const electron=particle(0,0,-13,0);
+  assert.equal(contactPatch(h,electron),null);
+  clock=Math.PI;
+  assert.ok(contactPatch(h,electron));
+  assert.equal(hitShape(player).circles.length,player.atoms.reduce((n,a)=>n+a.z+a.n+a.e,0));
+}
+console.log('Composite gaps, atom contacts, cloud, wall, orbit and folded-chain hitboxes passed');
 enterPlanet();
 console.log('Postgame planet, all elements, held ejection and long-chain practice passed');
 // Hold normal movement against a fixed well, then dash through its peak.

@@ -147,7 +147,7 @@ for(const row of [
   addRecipe(formula,name,parts.split(' '));
 }
 const chainStems=['eth','prop','but','pent','hex','hept','oct','non','dec'];
-const longChains=new Map();
+
 for(let n=2;n<=100;n++){
   const stem=chainStems[n-2]||n+'-carbon alk';
   for(const [ending,h] of [['ane',2*n+2],['ene',2*n],['yne',2*n-2]]){
@@ -157,25 +157,39 @@ for(let n=2;n<=100;n++){
       parents.push(...repeatPart(j,count));
     }
     addRecipe('C'+n+'H'+h,stem+ending,[...repeatPart('C',n),...repeatPart('H',h)],'Covalent',parents);
-    if(n>10){
-      if(!longChains.has(n))longChains.set(n,[]);
-      longChains.get(n).unshift(recipes.at(-1));
-    }
   }
 }
-// Index each valid prefix once so collision cost does not scale with the gallery.
-const bondIndex=new Map(),compositionIndex=new Map();
-for(const r of recipes){
-  // Long chains use carbon and hydrogen counts instead of storing all prefixes.
-  if(r.parents && r.parts.indexOf('H')>10)continue;
-  for(let i=1;i<r.parts.length;i++){
-    const key=r.parts.slice(0,i+1).join(' ');
-    const old=bondIndex.get(key);
-    if(!old || r.parts.length<old.parts.length)bondIndex.set(key,r);
-    const composition=r.parts.slice(0,i+1).sort().join(' ');
-    const other=compositionIndex.get(composition);
-    if(!other || r.parts.length<other.parts.length)compositionIndex.set(composition,r);
+// Use the inventory, not the pickup sequence. Complete structures take
+// precedence over fragments, then prefer the fewest missing atoms.
+function inventory(parts){
+  const counts=new Map();
+  for(const part of parts)counts.set(part,(counts.get(part)||0)+1);
+  return counts;
+}
+function compositionKey(counts){
+  return [...counts.keys()].sort().map(s=>s+counts.get(s)).join('');
+}
+const productsByComposition=new Map(),rulesByElement=new Map();
+for(const rule of [...recipes].sort((a,b)=>a.parts.length-b.parts.length)){
+  rule.counts=inventory(rule.parts);
+  productsByComposition.set(compositionKey(rule.counts),rule);
+  for(const symbol of rule.counts.keys()){
+    if(!rulesByElement.has(symbol))rulesByElement.set(symbol,[]);
+    rulesByElement.get(symbol).push(rule);
   }
+}
+function fitsRule(rule,counts){
+  for(const [s,n] of counts)if((rule.counts.get(s)||0)<n)return false;
+  return true;
+}
+function remainingPart(rule,body){
+  const held=inventory((body.atoms||[body]).map(a=>symbols[a.z]));
+  if(!fitsRule(rule,held))return null;
+  for(const s of rule.parts){
+    if(!held.get(s))return s;
+    held.set(s,held.get(s)-1);
+  }
+  return null;
 }
 const mergesPerWave=10;
 const stages=[
@@ -289,20 +303,10 @@ function objectiveSeed(){
 }
 // The recipe provides guidance. A player may already hold the other reactant.
 function missingPart(){
-  if(player.atoms){
-    const held=player.atoms.map(a=>symbols[a.z]);
-    const needed=recipe.parts.slice(0,held.length+1);
-    for(const symbol of held){
-      const i=needed.indexOf(symbol);
-      if(i<0)return null;
-      needed.splice(i,1);
-    }
-    return needed.length===1?needed[0]:null;
-  }
-  const [first,second]=recipe.parts;
-  if(sameSpecies(player,atomOf(first)))return second;
-  if(sameSpecies(player,atomOf(second,recipe.type==='Primordial ion'?1:0)))return first;
-  return null;
+  if(player.atoms)return remainingPart(recipe,player);
+  const symbol=symbols[player.z];
+  if(!recipe.counts.has(symbol) || !sameSpecies(player,stageBody(symbol)))return null;
+  return remainingPart(recipe,player);
 }
 function followsRecipe(){
   return !!missingPart();
@@ -479,7 +483,7 @@ function ejectPlanetParticle(key){
   player.grace=.25;
 }
 function releaseBond(body=player){
-  if(!body.bonds?.length){
+  if(!body.atoms){
     if(body===player && body.e && body.z && !body.bulk){
       ejectElectron(body);
       announce('Electron released');
@@ -489,7 +493,7 @@ function releaseBond(body=player){
   }
   const previous=body.previous;
   const atom=body.attached;
-  for(const k of ['atoms','bonds','bondType','product','rule','previous','attached'])delete body[k];
+  for(const k of ['atoms','bonds','placement','bondType','product','rule','previous','attached'])delete body[k];
   Object.assign(body,previous);
   const gap=radius(body)+radius(atom)+6;
   bodies.push(Object.assign(particle(0,0,body.x+gap,body.y,80,0),atom,{grace:.6}));
@@ -498,11 +502,15 @@ function releaseBond(body=player){
     syncObjective();
   }
 }
+// Hydrogen attaches to the appropriate heavy atom in each structure.
+const attachmentSites=new Map(Object.entries({
+  C2H6:[0,0,0,0,0,1,1,1],CH3OH:[0,0,0,0,0,1],
+  H2O2:[0,0,0,1],N2H4:[0,0,0,0,1,1],
+  H2SO4:[0,0,0,0,0,1,2],HNO3:[0,0,0,0,1],
+  H2CO3:[0,0,0,0,1,2],H3PO4:[0,0,0,0,0,1,2,3]
+}).map(([formula,sites])=>[formulaText(formula),sites]));
 function bondParent(r,index){
-  if(r.parents)return r.parents[index];
-  if(r.formula==='C₂H₆' && index>=5)return 1;
-  if(r.formula==='CH₃OH' && index===5)return 1;
-  return 0;
+  return r.parents?.[index]??attachmentSites.get(r.formula)?.[index]??0;
 }
 function atomState({z,n,e,decayAt}){return {z,n,e,decayAt}}
 // Artistic half-life compression. The timer follows the nucleus through bonds.
@@ -536,7 +544,7 @@ function tickDecay(body){
     // An unstable compound dissociates. Return any transferred electrons first.
     if(body.atoms){
       if(body.bondType==='Ionic')for(const a of parts)a.e=a.z;
-      for(const key of ['atoms','bonds','bondType','product','rule','previous','attached'])delete body[key];
+      for(const key of ['atoms','bonds','placement','bondType','product','rule','previous','attached'])delete body[key];
       Object.assign(body,parts[0]);
     }
     const daughter=nucleus===parts[0]?body:nucleus;
@@ -563,28 +571,33 @@ function tickDecay(body){
   }
 }
 
-function matchBond(host,other){
-  if(other.atoms || !host.z || !other.z || host.bulk || other.bulk)return;
-  const atoms=host.atoms||[host];
-  // Shared prefixes stay open, e.g. CO may accept O or H.
-  if(!host.atoms && host.e!==host.z)return;
-  if(atoms.length>=10 && (other.z===6 || other.z===1) && other.e===other.z &&
-     atoms.every(a=>(a.z===6 || a.z===1) && a.e===a.z)){
-    const carbons=atoms.reduce((n,a)=>n+Number(a.z===6),Number(other.z===6));
-    if(carbons>10)return longChains.get(carbons)?.find(r=>r.parts.length>=atoms.length+1);
+function matchBond(a,b){
+  if(!a.z || !b.z || a.bulk || b.bulk)return;
+  // Only the catalogue's helium hydride recipe accepts a charged reactant.
+  const ca=chargeOf(a),cb=chargeOf(b);
+  if(ca || cb){
+    const ion=ca?a:b,neutral=ca?b:a;
+    if(!ion.atoms && !neutral.atoms && ion.z===1 && !ion.e &&
+       neutral.z===2 && neutral.e===2)return recipes[0];
+    return;
   }
-  const key=atoms.map(a=>symbols[a.z]).join(' ')+' '+symbols[other.z];
-  const rule=bondIndex.get(key);
-  if(rule && other.e===(rule.type==='Primordial ion'?0:other.z))return rule;
-  // An existing fragment may provide the same atoms in a different order.
-  if(host.atoms && other.e===other.z && atoms.every(atom=>atom.e===atom.z)){
-    return compositionIndex.get(key.split(' ').sort().join(' '));
-  }
+  const parts=[...(a.atoms||[a]),...(b.atoms||[b])].map(atom=>symbols[atom.z]);
+  const counts=inventory(parts);
+  const exact=productsByComposition.get(compositionKey(counts));
+  if(exact)return exact.type==='Primordial ion'?undefined:exact;
+  const controlled=a===player || b===player;
+  const goal=controlled && (wave===0?practiceRule:stage()?.[2]==='bond' && recipe);
+  // Loose ingredients can wait for a missing centre in a selected recipe.
+  // Otherwise require an anchor to avoid endless clusters of e.g. hydrogen.
+  const guided=goal && goal.type!=='Primordial ion' && fitsRule(goal,counts);
+  const options=rulesByElement.get(parts[0])||[];
+  return options.find(r=>r.type!=='Primordial ion' && r.parts.length>parts.length &&
+    counts.has(r.parts[0]) && fitsRule(r,counts)) || (guided?goal:undefined);
 }
 function chemicalState(body){
   const state=atomState(body);
   if(body.atoms){
-    for(const key of ['atoms','bonds','bondType','product','rule','previous','attached'])state[key]=body[key];
+    for(const key of ['atoms','bonds','placement','bondType','product','rule','previous','attached'])state[key]=body[key];
   }
   return state;
 }
@@ -595,25 +608,37 @@ function balanceSalt(atoms){
   for(const a of atoms)a.e+=a.z===atoms[0].z?-loss:transfer;
 }
 function bondWith(a,b){
-  let rule=matchBond(a,b),root=a,leaf=b;
-  if(!rule){rule=matchBond(b,a);root=b;leaf=a}
+  const rule=matchBond(a,b);
   if(!rule)return false;
-  // Keep the controlled object's trajectory even when it is the incoming atom.
-  const host=a===player?a:root,other=host===a?b:a;
+  const host=a===player || (b!==player && (a.atoms || symbols[a.z]===rule.parts[0]))?a:b;
+  const other=host===a?b:a;
   const previous=chemicalState(host);
-  const ingredients=[...(root.atoms||[root]),leaf];
-  const ordered=ingredients.every((a,i)=>symbols[a.z]===rule.parts[i]);
-  const atoms=ordered?ingredients.map(atomState):rule.parts.slice(0,ingredients.length).map(symbol=>{
-    const index=ingredients.findIndex(atom=>symbols[atom.z]===symbol);
-    return atomState(ingredients.splice(index,1)[0]);
-  });
+  const buckets=new Map();
+  for(const body of [host,other]){
+    for(const atom of body.atoms||[body]){
+      const symbol=symbols[atom.z],copy=atomState(atom);
+      if(body.bondType==='Ionic')copy.e=copy.z;
+      if(!buckets.has(symbol))buckets.set(symbol,[]);
+      buckets.get(symbol).push(copy);
+    }
+  }
+  // Canonical slots preserve each isotope and its decay clock. Missing
+  // parents leave an atom unbonded until the next rearrangement.
+  const atoms=[],slots=[],indices=new Map(),bonds=[];
+  for(let slot=0;slot<rule.parts.length;slot++){
+    const bucket=buckets.get(rule.parts[slot]);
+    if(!bucket?.length)continue;
+    const parent=indices.get(bondParent(rule,slot));
+    if(parent!==undefined)bonds.push([parent,atoms.length]);
+    indices.set(slot,atoms.length);
+    slots.push(slot);
+    atoms.push(bucket.shift());
+  }
   const product=atoms.length===rule.parts.length?rule.formula:undefined;
-  // Rebalance a completed salt when a longer formula shares its prefix.
-  if(root.bondType==='Ionic')for(const a of atoms)a.e=a.z;
   if(product && rule.type==='Ionic')balanceSalt(atoms);
-  const bonds=atoms.slice(1).map((_,i)=>[bondParent(rule,i+1),i+1]);
+  const placement=slots.at(-1)===atoms.length-1?null:slots;
   const attached=chemicalState(other);
-  Object.assign(host,atoms[0],{atoms,bonds,rule,bondType:rule.type,product,previous,attached});
+  Object.assign(host,atoms[0],{atoms,bonds,placement,rule,bondType:rule.type,product,previous,attached});
   other.removed=true;
   if(host===player){
     if(other.atoms)other.atoms.forEach(discover);else discover(other);
@@ -706,7 +731,7 @@ function canFuse(a,b){
   if(wave===0 && !a.atoms && !b.atoms && !a.bulk && !b.bulk &&
      a.z+a.n && b.z+b.n && (freeNucleon(a)||freeNucleon(b))){
     // Keep helium hydride and other compatible ion bonds available.
-    if((a.e || b.e) && (matchBond(a,b)||matchBond(b,a)))return false;
+    if((a.e || b.e) && matchBond(a,b))return false;
     return a.z+b.z>0 && a.z+b.z<symbols.length;
   }
   if(a.atoms || b.atoms || a.bulk || b.bulk || a.e || b.e)return false;
@@ -904,10 +929,77 @@ function changeRecipe(chosen){
   selectRecipe(next.formula);
   targetBody=null;refreshTarget();
 }
+// Keep recipe identifiers unchanged. The arena label describes connectivity.
+const structuralLabels=new WeakMap();
+const compactStructures=new Map(Object.entries({
+  H2:'H\u2013H',O2:'O=O',N2:'N\u2261N',CO:'C\u2261O',CO2:'O=C=O',
+  H2O:'H\u2013O\u2013H',H2S:'H\u2013S\u2013H',H2O2:'H\u2013O\u2013O\u2013H',
+  CH3OH:'CH3\u2013OH',N2H4:'H2N\u2013NH2',HCN:'H\u2013C\u2261N',
+  CS2:'S=C=S',CH2O:'H2C=O',SO2:'O=S=O',SO3:'O=S(=O)=O',
+  H2SO4:'HO\u2013S(=O)2\u2013OH',H2CO3:'HO\u2013C(=O)\u2013OH',
+  H3PO4:'O=P(OH)3',UO2:'O=U=O',XeF2:'F\u2013Xe\u2013F'
+}).map(([key,value])=>[formulaText(key),formulaText(value)]));
+
+function chainFormula(b){
+  const n=b.atoms.filter(atom=>atom.z===6).length;
+  const hydrogen=new Array(n).fill(0);
+  for(const [parent,child] of b.bonds){
+    if(b.atoms[child].z===1)hydrogen[parent]++;
+  }
+  // The generated alkenes and alkynes have their multiple bond at C1.
+  const missing=2*n+2-(b.rule.parts.length-n);
+  const firstBond=missing===4?'\u2261':missing===2?'=':'\u2013';
+  const parts=[];
+  for(let i=0;i<n;){
+    const h=hydrogen[i];
+    let end=i+1;
+    // Keep the terminal groups and the multiple bond explicit.
+    if(i>0)while(end<n-1 && hydrogen[end]===h)end++;
+    const suffix=h?'H'+(h>1?h:''):'';
+    const group=i===0 && n>1 && h<3?suffix+'C':'C'+suffix;
+    const count=end-i;
+    if(i)parts.push(i===1?firstBond:'\u2013');
+    parts.push(count>1?'('+group+')'+count:group);
+    i=end;
+  }
+  return formulaText(parts.join(''));
+}
+
+function structuralFormula(b){
+  if(structuralLabels.has(b.bonds))return structuralLabels.get(b.bonds);
+  let label;
+  if(b.placement){
+    // Show actual groups only. No implied bonds to atoms still missing.
+    const counts=inventory(b.atoms.map(a=>symbols[a.z]));
+    label=formulaText([...counts].map(([s,n])=>counted(s,n)).join(''))+' (forming)';
+  }else if(b.rule?.parents || b.rule?.formula===formulaText('C2H6')){
+    label=chainFormula(b);
+  }else if(b.product && compactStructures.has(b.product)){
+    label=compactStructures.get(b.product);
+  }else if(b.product && b.bondType!=='Covalent'){
+    label=b.product;
+  }else{
+    // Show attached groups as branches, never as a chain of sibling atoms.
+    const branches=b.atoms.map(()=>[]);
+    for(const [parent,child] of b.bonds)branches[parent].push(child);
+    function group(i){
+      const root=symbols[b.atoms[i].z],children=branches[i].map(group);
+      if(!children.length)return root;
+      if(children.length===1)return root+'\u2013'+children[0];
+      if(children.length===2)return children[0]+'\u2013'+root+'\u2013'+children[1];
+      const counts=new Map();
+      for(const child of children)counts.set(child,(counts.get(child)||0)+1);
+      return root+[...counts].map(([child,n])=>'(\u2013'+child+')'+(n>1?n:'')).join('');
+    }
+    label=formulaText(group(0));
+  }
+  structuralLabels.set(b.bonds,label);
+  return label;
+}
 function bodyLabel(b){
   if(b.bulk)return b.bulk;
+  if(b.atoms)return structuralFormula(b);
   if(b.product)return b.product;
-  if(b.atoms)return b.atoms.map(a=>symbols[a.z]).join('–');
   if(!b.z && b.n)return 'Neutron';
   if(!b.z)return 'e⁻';
   const q=chargeOf(b);
@@ -938,10 +1030,8 @@ function unitRadius(atom,view){
 }
 // Fold long backbones into rows so the molecule remains inside the arena.
 // A bond list is immutable. Adding or undoing a bond swaps the whole list.
-const chainLayouts=new WeakMap();
+const structureLayouts=new WeakMap();
 function chainLayout(body,view,carbons){
-  const cached=chainLayouts.get(body.bonds);
-  if(cached?.view===view)return cached;
   const locations=[];
   const size=Math.max(...body.atoms.map(a=>unitRadius(a,view)));
   const pitch=2*size+5;
@@ -967,10 +1057,22 @@ function chainLayout(body,view,carbons){
   }
   const scale=Math.min(1,180/extent);
   const result={view,locations,scale,extent:extent*scale};
-  chainLayouts.set(body.bonds,result);
+  structureLayouts.set(body.bonds,result);
   return result;
 }
 function structureLayout(body,view){
+  const cached=structureLayouts.get(body.bonds);
+  if(cached?.view===view)return cached;
+  if(body.placement){
+    const full=galleryCompound(body.rule);
+    body.placement.forEach((slot,i)=>full.atoms[slot]=body.atoms[i]);
+    const layout=structureLayout(full,view);
+    const locations=body.placement.map(slot=>layout.locations[slot]);
+    const extent=Math.max(...locations.map(([x,y],i)=>Math.hypot(x,y)+unitRadius(body.atoms[i],view)));
+    const result={locations,scale:layout.scale,extent:extent*layout.scale,view};
+    structureLayouts.set(body.bonds,result);
+    return result;
+  }
   const carbons=body.rule?.parents?body.rule.parts.indexOf('H'):0;
   if(carbons>10)return chainLayout(body,view,carbons);
   const locations=[[0,0]];
@@ -987,7 +1089,10 @@ function structureLayout(body,view){
         const slot=hydrogens.findIndex(edge=>edge[1]===index);
         angle=slot===2?(parent===0?Math.PI:0):slot===0?-Math.PI/2:Math.PI/2;
       }
-    }else if(parent===1)angle=(order-.5)*1.45;
+    }else if(parent>0){
+      const [px,py]=locations[parent];
+      angle=Math.atan2(py,px)+(order-(siblings.length-1)/2)*1.45;
+    }
     if(body.product==='H₂O' || body.product==='H₂S')angle=.65+order*1.83;
     const [x,y]=locations[parent];
     const size=unitRadius(body.atoms[index],view);
@@ -996,7 +1101,9 @@ function structureLayout(body,view){
     locations.push(point);
     extent=Math.max(extent,Math.hypot(...point)+size);
   }
-  return {locations,extent};
+  const result={locations,extent,view,scale:1};
+  structureLayouts.set(body.bonds,result);
+  return result;
 }
 function paintMatter(g,b,t,view=waveView()){
   function circle(x,y,r,color){
@@ -1032,6 +1139,13 @@ function paintMatter(g,b,t,view=waveView()){
     g.fillStyle='white';g.font='10px system-ui';g.textAlign='center';g.fillText(symbols[b.z],0,3);
     return;
   }
+  particleCircles(b,t,circle,r=>{
+    g.strokeStyle='#ffffff40';g.beginPath();g.arc(0,0,r,0,2*Math.PI);g.stroke();
+  });
+}
+// Drawing and collision detection share the same particle coordinates.
+function particleCircles(b,t,circle,orbit){
+  if(!b.z && !b.n){circle(0,0,electronSize,'#71bbff');return}
   const total=b.z+b.n;
   for(let i=0;i<total;i++){
     const angle=total<=4?i*2*Math.PI/total:i*2.4;
@@ -1040,10 +1154,106 @@ function paintMatter(g,b,t,view=waveView()){
   }
   shells(b).forEach((count,i)=>{
     const r=shellRadius(b,i);
-    g.strokeStyle='#ffffff40';g.beginPath();g.arc(0,0,r,0,2*Math.PI);g.stroke();
+    if(orbit)orbit(r);
     for(let j=0;j<count;j++){
       const angle=t*(1+i*.2)+j*2*Math.PI/count;
       circle(r*Math.cos(angle),r*Math.sin(angle),electronSize,'#71bbff');
     }
   });
+}
+
+// Keep circles in local coordinates. Moving a molecule does not change its shape.
+const hitShapes=new WeakMap();
+function hitShape(body){
+  const view=waveView();
+  let shape=hitShapes.get(body);
+  if(!shape){
+    shape={circles:[]};
+    hitShapes.set(body,shape);
+  }
+  const time=view==='particles' && (body.atoms || body.e)?clock:0;
+  if(shape.view===view && shape.time===time && shape.bonds===body.bonds &&
+     shape.z===body.z && shape.n===body.n && shape.e===body.e &&
+     shape.bulk===body.bulk && shape.units===body.units)return shape;
+  Object.assign(shape,{view,time,bonds:body.bonds,z:body.z,n:body.n,e:body.e,
+    bulk:body.bulk,units:body.units,grid:null,left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity});
+  const circles=shape.circles;
+  let count=0;
+  function add(x,y,r){
+    const disk=circles[count++]??={};
+    disk.x=x;disk.y=y;disk.r=r;
+    shape.left=Math.min(shape.left,x-r);shape.right=Math.max(shape.right,x+r);
+    shape.top=Math.min(shape.top,y-r);shape.bottom=Math.max(shape.bottom,y+r);
+  }
+  if(body.bulk || (!body.atoms && view==='atoms'))add(0,0,radius(body));
+  else if(!body.atoms)particleCircles(body,clock,add);
+  else{
+    const {locations,scale}=structureLayout(body,view);
+    for(let i=0;i<body.atoms.length;i++){
+      const [x,y]=locations[i];
+      if(view==='atoms')add(x*scale,y*scale,atomSize*scale);
+      else particleCircles(body.atoms[i],clock,(dx,dy,r)=>add((x+dx)*scale,(y+dy)*scale,r*scale));
+    }
+    if(view==='atoms' && body.bondType==='Covalent'){
+      for(const [a,b] of body.bonds){
+        const [x,y]=locations[a],[u,v]=locations[b];
+        add((x+u)*scale/2,(y+v)*scale/2,2*scale);
+      }
+    }
+  }
+  circles.length=count;
+  return shape;
+}
+
+// For large pairs, index disk centres. A cell spans the largest atomic
+// diameter, so only the eight neighbouring cells and the centre can touch.
+const cellSize=2*atomSize;
+function contactGrid(shape){
+  if(shape.grid)return shape.grid;
+  const grid=shape.grid=new Map();
+  for(const c of shape.circles){
+    const key=Math.floor(c.x/cellSize)+','+Math.floor(c.y/cellSize);
+    if(!grid.has(key))grid.set(key,[]);
+    grid.get(key).push(c);
+  }
+  return grid;
+}
+function contactPatch(a,b){
+  const A=hitShape(a),B=hitShape(b),dx=b.x-a.x,dy=b.y-a.y;
+  if(A.right<=dx+B.left || A.left>=dx+B.right ||
+     A.bottom<=dy+B.top || A.top>=dy+B.bottom)return null;
+  let overlap=0,nx=0,ny=0;
+  // Resolve the deepest contact once, keeping the whole molecule rigid.
+  function check(p,q){
+    const x=dx+q.x-p.x,y=dy+q.y-p.y,r=p.r+q.r,d2=x*x+y*y;
+    if(d2>=r*r)return;
+    const d=Math.sqrt(d2);
+    if(r-d<=overlap)return;
+    overlap=r-d;
+    if(d){nx=x/d;ny=y/d}
+    else{
+      const vx=a.vx-b.vx,vy=a.vy-b.vy,speed=Math.hypot(vx,vy);
+      nx=speed?vx/speed:1;ny=speed?vy/speed:0;
+    }
+  }
+  if(A.circles.length*B.circles.length>1024 && !a.bulk && !b.bulk){
+    const grid=contactGrid(B);
+    for(const p of A.circles){
+      const col=Math.floor((p.x-dx)/cellSize),row=Math.floor((p.y-dy)/cellSize);
+      for(let i=col-1;i<=col+1;i++)for(let j=row-1;j<=row+1;j++){
+        const group=grid.get(i+','+j);
+        if(group)for(const q of group)check(p,q);
+      }
+    }
+  }else{
+    for(const p of A.circles)for(const q of B.circles)check(p,q);
+  }
+  return overlap?{nx,ny,overlap}:null;
+}
+function containBody(b){
+  const {left,right,top,bottom}=hitShape(b);
+  if(b.x+left < -half){b.x=-half-left;b.vx=Math.abs(b.vx)}
+  else if(b.x+right > half){b.x=half-right;b.vx=-Math.abs(b.vx)}
+  if(b.y+top < -half){b.y=-half-top;b.vy=Math.abs(b.vy)}
+  else if(b.y+bottom > half){b.y=half-bottom;b.vy=-Math.abs(b.vy)}
 }

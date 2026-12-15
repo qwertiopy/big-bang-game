@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 const game = {
-  assert, console, half:600, keys:new Set(), ui:{objective:{}}, wave:1, clock:0, samples:0,
+  practiceRule:null, assert, console, half:600, keys:new Set(), ui:{objective:{}}, wave:1, clock:0, samples:0,
   bodies:[], player:null, mainWave:()=>game.wave-2, discover(){}, announce(){},
   particle:(z,n,x,y,vx=0,vy=0)=>({z,n,x,y,vx,vy,e:0}), mass:b=>b.z+b.n||.1, radius:()=>10
 };
@@ -39,6 +39,40 @@ for(const number of [-2,-1,1,13]){
     assert.equal(bodies.length,r.parts.length);
   }
 }
+// Take the same ingredients in reverse order, including all H before C.
+practiceRule=undefined;
+for(const r of recipes){
+  start(-2,body(r.parts[0]));
+  practiceRule=r;
+  for(const symbol of r.parts.slice(1).reverse()){
+    hit(body(symbol,r.type==='Primordial ion'?1:0));
+    assert.equal(bodies.length,1,r.formula);
+  }
+  const expected=galleryCompound(r);
+  assert.equal(player.product,r.formula);
+  assert.deepEqual(player.bonds,expected.bonds);
+  assert.deepEqual(configuration(player),configuration(expected));
+}
+practiceRule=null;
+start(-2,body('H'));
+hit(body('H'));
+const oxygenPair={...body('O'),...galleryCompound(recipes.find(r=>r.formula===formulaText('O2')))};
+hit(oxygenPair);
+assert.equal(player.product,formulaText('H2O2'));
+assert.deepEqual(player.bonds,[[0,1],[0,2],[1,3]]);
+releaseBond();
+assert.equal(player.product,formulaText('H2'));
+assert.equal(bodies[1].product,formulaText('O2'));
+start(-2,body('C'));
+hit(body('H'));hit(body('H'));hit(body('H'));hit(body('H'));
+assert.equal(player.product,formulaText('CH4'));
+hit({...body('C'),n:7});
+assert.equal(player.product,formulaText('C2H4'));
+assert.equal(player.atoms[1].n,7);
+hit(body('H'));hit(body('H'));
+assert.equal(player.product,formulaText('C2H6'));
+assert.equal(player.atoms[1].n,7);
+console.log('Reverse pickup, fragment merging, undo and isotope preservation passed');
 start(14,body('C'));
 selectRecipe(stage()[4]);
 hit(body('O'));

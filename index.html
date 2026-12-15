@@ -181,7 +181,7 @@ function radius(b){
   if(b.bulk==='Cloud')return 32;
   if(b.bulk)return 9+6*Math.sqrt(b.units);
   const view=waveView();
-  if(b.bonds?.length)return structureLayout(b,view).extent;
+  if(b.atoms)return structureLayout(b,view).extent;
   return unitRadius(b.atoms?.[0]||b,view);
 }
 function environment(){
@@ -289,9 +289,12 @@ function discover(body){
 }
 function announce(s,seconds=2){ui.notice.textContent=s;messageUntil=clock+seconds}
 function collide(a,b){
-  let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),overlap=radius(a)+radius(b)-d;
-  if(overlap<=0)return;
-  const nx=d?dx/d:1,ny=d?dy/d:0,m=mass(a),k=mass(b),sum=m+k;
+  // Large practice recipes can start with hundreds of separate atoms.
+  if(practiceRule && !a.atoms && !b.atoms &&
+     (Math.abs(a.x-b.x)>2*atomSize || Math.abs(a.y-b.y)>2*atomSize))return;
+  const patch=contactPatch(a,b);
+  if(!patch)return;
+  const {nx,ny,overlap}=patch,m=mass(a),k=mass(b),sum=m+k;
   const relative=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
   const speed=Math.hypot(a.vx-b.vx,a.vy-b.vy);
   if(relative<=0 && (wave!==0 || ui.reactions.checked) && stageContact(a,b,speed,-relative))return;
@@ -327,7 +330,9 @@ function tick(){
     if(held){ejectPlanetParticle(held);nextEjection=clock+.09}
   }
   for(const b of bodies)tickDecay(b);
-  if(stage() || (wave===0 && ui.reactions.checked)){
+  // Neutral atoms and molecules exert no pair forces on each other.
+  const neutralPractice=practiceRule && bodies.every(b=>b.z && !b.bulk && chargeOf(b)===0);
+  if(!neutralPractice && (stage() || (wave===0 && ui.reactions.checked))){
     for(let i=0;i<bodies.length;i++){
       for(let j=i+1;j<bodies.length;j++)pairForce(bodies[i],bodies[j]);
     }
@@ -346,10 +351,7 @@ function tick(){
     if(centre)cloudGravity(b,centre,step);
     if(env && b!==player)drift(b,env,centre);
     b.grace-=step;b.x+=b.vx*step;b.y+=b.vy*step;
-    for(const axis of ['x','y']){
-      const edge=half-radius(b);
-      if(Math.abs(b[axis])>edge){const sign=Math.sign(b[axis]);b[axis]=sign*edge;b['v'+axis]=-sign*Math.abs(b['v'+axis]);}
-    }
+    containBody(b);
   }
   const count=bodies.length;
   for(let i=0;i<count;i++)for(let j=i+1;j<count;j++)if(!bodies[i].removed&&!bodies[j].removed)collide(bodies[i],bodies[j]);
@@ -419,9 +421,19 @@ function draw(){
     ctx.restore();
   }
   if(waveIntro)return;
-  ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(player.x,player.y,radius(player)+5,0,2*Math.PI);ctx.stroke();
+  ctx.strokeStyle='#fff';ctx.beginPath();
+  if(player.atoms){
+    const view=waveView(),{locations,scale}=structureLayout(player,view);
+    ctx.lineWidth=Math.min(1.5,scale*2);
+    locations.forEach(([x,y],i)=>{
+      const r=(unitRadius(player.atoms[i],view)+2)*scale;
+      const cx=player.x+x*scale,cy=player.y+y*scale;
+      ctx.moveTo(cx+r,cy);ctx.arc(cx,cy,r,0,2*Math.PI);
+    });
+  }else ctx.arc(player.x,player.y,radius(player)+5,0,2*Math.PI);
+  ctx.stroke();
   ctx.fillStyle='white';ctx.font='13px system-ui, sans-serif';ctx.textAlign='center';
-  ctx.fillText(bodyLabel(player),player.x,player.y+radius(player)+23);
+  ctx.fillText(bodyLabel(player),player.x,player.y+hitShape(player).bottom+23);
   drawAtom();
 }
 function drawScaleChange(w,h){
@@ -702,19 +714,39 @@ function laboratory(symbol,bare,rule=null){
   reset();wave=0;practiceRule=rule;
   Object.assign(player,atomOf(symbol,bare?symbols.indexOf(symbol):0));
   discover(player);half=targetHalf();bodies=[player];
-  if(rule){ui.reactions.checked=true;practiceStep()}
+  if(rule){
+    ui.reactions.checked=true;
+    spawnPracticeIngredients(rule);
+    practiceStep();
+  }
   else{
     populateArena();
     ui.objective.textContent='Planet / '+elements[player.z];
   }
   resumeGame();
 }
+function practiceIngredient(rule,index){
+  return atomOf(rule.parts[index],rule.type==='Primordial ion' && index===1?1:0);
+}
+function spawnPracticeIngredients(rule){
+  // The player supplies the first atom. Place the rest in recipe order,
+  // with the earliest ingredients closest and room between neighbouring atoms.
+  let index=1;
+  for(let r=105;index<rule.parts.length;r+=50){
+    const slots=Math.min(rule.parts.length-index,Math.floor(2*Math.PI*r/50));
+    for(let i=0;i<slots;i++){
+      const angle=i*2*Math.PI/slots+(r-105)*.013;
+      const b=particle(0,0,r*Math.cos(angle),r*Math.sin(angle));
+      bodies.push(Object.assign(b,practiceIngredient(rule,index++)));
+    }
+  }
+}
 function practiceStep(){
-  const r=practiceRule,parts=player.atoms||[player];
-  const correct=parts.every((a,i)=>symbols[a.z]===r.parts[i]);
-  if(correct && parts.length<r.parts.length){
-    const symbol=r.parts[parts.length];
-    const spec=atomOf(symbol,r.type==='Primordial ion'?1:0);
+  const r=practiceRule;
+  const missing=remainingPart(r,player);
+  if(missing){
+    // Replace an ingredient only if reactions have exhausted its free supply.
+    const spec=practiceIngredient(r,r.parts.indexOf(missing));
     if(!bodies.some(b=>b!==player && sameSpecies(b,spec))){
       const b=arrive(spec);
       b.x=player.x+(player.x>0?-1:1)*(radius(player)+radius(b)+90);

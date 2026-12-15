@@ -34,6 +34,8 @@ The arena checks for free ingredients separately from its overall population. A 
 
 Press X to undo the last attachment or eject an electron from a single atom. Fast incompatible impacts can also ionise atoms or break bonds. When a control transfer is offered, hold E during contact to react with that particle instead. Clouds absorb off-target products too. Deliveries count once per requested formula, in either order. In wave 16 any three distinct catalogue products count.
 
+Molecules move as one body. In atom view each atom and shared electron has its own circular hitbox. In particle view collisions follow individual protons, neutrons and orbiting electrons. Bond lines, orbit paths and empty spaces do not block movement. The same circles determine contact with other species, clouds and arena walls.
+
 ## Main waves
 
 - 1–4. Contact three free protons and then four free electrons as any species. Contact counts even if the particles react. Then neutralise helium-4 and hydrogen. High-speed impacts can remove electrons.
@@ -46,13 +48,17 @@ Between waves, existing bodies keep moving. When a different starting atom is ne
 
 ## Planet and decay
 
-Choose Enter Planet after the epilogue or open Planet controls in the pause menu with P. The periodic table and substance gallery keep your discoveries across runs. Start as a neutral atom or bare nucleus of any of the 118 elements, or choose a practice recipe to receive each ingredient in turn.
+Choose Enter Planet after the epilogue or open Planet controls in the pause menu with P. The periodic table and substance gallery keep your discoveries across runs. Start as a neutral atom or bare nucleus of any of the 118 elements, or choose a practice recipe to spawn every required atom immediately. You control the first atom. The remaining ingredients appear in rings, with the earliest ingredients closest to you.
 
 Planet samples neutral atoms from a whole-planet composition model. Initial populations and replacement atoms use the 78 elemental concentrations in [Langmuir and Broecker, chapter 7, table 7-2](https://sseh.uchicago.edu/doc/Langmuir_and_Broecker_ch_7_compressed.pdf#page=17). Each mass concentration is divided by the representative isotope mass number to approximate relative atom counts. Reactions change the mix during play. Use the element picker for rare elements and those outside the model.
 
 Discover all 118 elements and unlock all 815 recipes to reveal the planet and the element you inhabit. Both pickers mark completed entries. The reveal follows your starting atom through the bonds of your current molecule. Replay it from the Planet pause menu.
 
 In Planet mode, tap or hold 1 for protons, 2 for neutrons or 3 for electrons. Press X to separate a molecule before editing its nucleus. Removing a proton releases an electron too if the remaining atom would have excess electrons. You keep the last proton. New elements and isotopes go into the periodic table automatically. Planet nuclei have no automatic decay or neutron limit. Fast impacts can still knock particles loose.
+
+On contact, compatible atoms and fragments rearrange according to their combined composition. A complete catalogue structure takes priority over an unfinished one. Otherwise the game looks for a compatible recipe with the fewest missing atoms. Ingredients can wait for a missing bonding partner, and you can press X to undo the last merge. Only a completed structure unlocks a recipe.
+
+This is a gameplay approximation of stability. Each composition has one catalogue structure. The game does not calculate energies or compare isomers.
 
 The 815 recipes include salts and straight-chain hydrocarbons through 100 carbons. Practice a 100-carbon alkane to build C100H202. Long chains wrap into rows for display. The catalogue models selected bonding patterns and omits other structures such as arbitrary branches and rings.
 
