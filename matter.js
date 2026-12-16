@@ -229,7 +229,7 @@ try{
   if(Array.isArray(saved))for(const formula of saved)if(recipes.some(r=>r.formula===formula))unlocked.add(formula);
 }catch{}
 let recipe,completed,targetBody,stageStarted=0;
-const marker={x:0,y:0,elapsed:1};
+const marker={x:0,y:0,elapsed:1,nextCheck:0};
 let pendingSeed=null, handoff=null, scaleChange=null, nextArrival=0,nextBurst=0;
 const scaleSteps={
   7:'Molecules → gas parcels',
@@ -281,7 +281,20 @@ function deliveryRecipient(){
 }
 // Supply a missing successor at the edge while the molecule is in transit.
 function prepareDelivery(){
-  if(!deliveryRecipient())arrive(stage()[2]==='bond'?atomOf(nextDeliveryRecipe()?.parts[0] || 'H'):pendingSeed||objectiveSeed());
+  return deliveryRecipient() || arrive(stage()[2]==='bond'?atomOf(nextDeliveryRecipe()?.parts[0] || 'H'):pendingSeed||objectiveSeed());
+}
+function absorbParticle(body){
+  if(body.bulk==='Cloud'||body.removed)return;
+  if(body===player)handoff=prepareDelivery();
+  else if(body===handoff)handoff=null;
+  body.removed=true;
+}
+function absorbContacts(cloud){
+  // Choose the next player only after clearing all incoming particles.
+  for(const b of bodies){
+    if(b!==cloud && b!==player && !b.removed && contactPatch(b,cloud))absorbParticle(b);
+  }
+  if(contactPatch(player,cloud))absorbParticle(player);
 }
 function selectRecipe(formula){
   recipe=recipes.find(r=>r.formula===formula);
@@ -822,6 +835,10 @@ function knockOut(a,b,closing){
   return true;
 }
 function stageContact(a,b,speed,closing=speed){
+  if(a.bulk==='Cloud'||b.bulk==='Cloud'){
+    absorbParticle(a.bulk==='Cloud'?b:a);
+    return true;
+  }
   if(b===player)return stageContact(b,a,speed,closing);
   if(a.grace>0 || b.grace>0 || a===handoff || b===handoff)return false;
   const controlled=a===player,mode=stage()?.[2];
@@ -834,17 +851,6 @@ function stageContact(a,b,speed,closing=speed){
   }
   let merged=false,fused=false;
   if(a.bulk || b.bulk){
-    const cloud=a.bulk==='Cloud'?a:b.bulk==='Cloud'?b:null;
-    if(cloud){
-      const carried=cloud===a?b:a;
-      if(!carried.product)return false;
-      if(controlled){
-        handoff=deliveryRecipient();
-        if(!handoff)return false;
-      }
-      carried.removed=true;
-      return true;
-    }
     if(!a.bulk || !b.bulk)return false;
     // Pressure keeps loose clumps small. The collecting core can keep growing.
     if(a.bulk==='Gas' && b.bulk==='Gas' && a.units+b.units>4)return false;
@@ -893,29 +899,30 @@ function validTarget(b){
   const desired=stageBody(nextPart());
   return b.z===desired.z && b.n===desired.n && b.e===desired.e;
 }
+function selectNearest(eligible){
+  if(targetBody && eligible(targetBody) && clock<marker.nextCheck)return;
+  let nearest=null,distance=Infinity;
+  for(const b of bodies){
+    if(!eligible(b))continue;
+    const d=Math.hypot(b.x-player.x,b.y-player.y);
+    if(d<distance){nearest=b;distance=d}
+  }
+  if(nearest!==targetBody)marker.elapsed=0;
+  targetBody=nearest;
+  marker.nextCheck=clock+1;
+}
 function refreshTarget(){
   if(player.product && (countsForDelivery() || bodies.some(b=>b.bulk==='Cloud')))prepareDelivery();
-  if(validTarget(targetBody))return;
-  let nearest=null, distance=Infinity;
-  for(const body of bodies){
-    if(!validTarget(body))continue;
-    const d=Math.hypot(body.x-player.x,body.y-player.y);
-    if(d<distance){nearest=body;distance=d}
-  }
-  targetBody=nearest;
+  selectNearest(validTarget);
   if(!targetBody){
     replenish();
     targetBody=bodies.find(validTarget);
   }
-  marker.fromX=marker.x;marker.fromY=marker.y;
-  marker.elapsed=0;
 }
 function trackTarget(){
-  marker.elapsed=Math.min(1,marker.elapsed+step/.28);
-  const t=marker.elapsed;
-  const blend=t*t*(3-2*t);
-  marker.x=marker.fromX+(targetBody.x-marker.fromX)*blend;
-  marker.y=marker.fromY+(targetBody.y-marker.fromY)*blend;
+  if(!targetBody)return;
+  marker.elapsed=Math.min(1,marker.elapsed+step/.22);
+  marker.x=targetBody.x;marker.y=targetBody.y;
 }
 function remainingRecipes(){
   return deliveryOptions().filter(r=>!completed.has(r.formula));

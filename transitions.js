@@ -58,14 +58,18 @@ function beginRecap(){
   const label=wave<=2?'Tutorial '+wave:'Wave '+mainWave();
   keys.clear();hideSpeciesHint();ui.notice.textContent='';
   ui.chapter.classList.add('recap');
-  showChapter(label+' complete  ·  '+waveStories[wave-1][0],result,story,detail||'Objective complete');
+  showChapter(label+' complete  \u00b7  '+waveStories[wave-1][0],result,story,detail||'Objective complete');
   ui.chapterGoal.hidden=!detail;
   ui.skipLabel.textContent='Continue';
   ui.chapterFill.style.width='0%';
   ui.chapterSkip.focus();
   waveIntro={elapsed:0,duration:4.2,recap:true,deliveries};
 }
+function objectiveIntroPlaying(){
+  return !!waveIntro && !waveIntro.recap;
+}
 function finishChapter(){
+  if(!waveIntro || (objectiveIntroPlaying() && waveIntro.elapsed<waveIntro.duration))return;
   const advance=waveIntro?.recap;
   endWaveIntro();
   if(advance)nextWave();
@@ -84,9 +88,12 @@ function beginWaveIntro(){
   const duration=Math.max(8,story[1].split(' ').length*.32+1.5);
   waveIntro={elapsed:0,duration,bridge:!!scaleChange};
   ui.chapterFill.style.width='0%';
-  ui.chapterSkip.focus();
+  ui.chapterSkip.hidden=true;
+  ui.chapterPause.focus();
 }
 function endWaveIntro(){
+  ui.chapterPause.blur();
+  ui.chapterSkip.hidden=false;
   ui.chapter.classList.remove('recap');
   ui.chapterGoal.hidden=false;ui.skipLabel.textContent='Play';
   waveIntro=null;scaleChange=null;

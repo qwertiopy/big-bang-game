@@ -53,6 +53,10 @@ assert.equal(waveStories.length,stages.length+2);
 for(let n=1;n<=waveStories.length;n++){
   assert.equal(wave,n);
   assert.ok(waveIntro && !ui.chapter.hidden);
+  const intro=waveIntro;
+  assert.ok(ui.chapterSkip.hidden);
+  press(' ');press('Escape');ui.chapterSkip.onclick();
+  assert.equal(waveIntro,intro);
   const snapshot=JSON.stringify(bodies),now=clock;
   assert.equal(ui.chapterGoal.textContent,waveObjective());
   assert.ok(ui.chapterStory.textContent.length>50);
@@ -65,6 +69,11 @@ for(let n=1;n<=waveStories.length;n++){
   assert.equal(JSON.stringify(bodies),snapshot);
   draw();
   assert.equal(ui.objective.textContent,ui.chapterGoal.textContent);
+  assert.ok(cosmicAges[n-1]);
+  assert.equal(ui.waveName.textContent,'~'+cosmicAges[n-1]+' after the Big Bang');
+  assert.equal(ui.missionStory.textContent,ui.chapterStory.textContent);
+  assert.equal(ui.missionEra.textContent,waveStories[n-1][0]);
+  assert.ok(!ui.missionSummary.hidden && ui.mission.tabIndex===0);
   if(n===1){
     pauseGame();ui.replayOpening.onclick();
     assert.equal(movie,'opening');ui.chapterSkip.onclick();
@@ -78,7 +87,7 @@ for(let n=1;n<=waveStories.length;n++){
   if(n===18)completed=new Set(['CO',formulaText('H2O'),formulaText('CH4')]);
   tick();
   assert.equal(wave,n);
-  assert.ok(waveIntro.recap && !movie);
+  assert.ok(waveIntro.recap && !movie && !ui.chapterSkip.hidden);
   assert.equal(ui.skipLabel.textContent,'Continue');
   if(n===18)assert.equal(ui.chapterGoal.textContent,[...completed].join('  /  '));
   const finished=JSON.stringify(bodies),endTime=clock;
@@ -99,7 +108,15 @@ ui.replayChapter.onclick();assert.equal(movie,'ending');
 ui.chapterSkip.onclick();assert.ok(endingFinished && ui.menu.open);
 ui.resume.onclick();assert.ok(waveIntro && wave===1);
 ui.chapterPause.onclick();assert.ok(paused);resumeGame();
-ui.chapterSkip.onclick();assert.ok(!waveIntro);
+ui.chapterSkip.onclick();assert.ok(objectiveIntroPlaying());
+pauseGame();press(String.fromCharCode(96));press('w');ui.skipWaveButton.onclick();
+assert.ok(paused && ui.skipWaveButton.hidden && wave===1 && objectiveIntroPlaying());
+resumeGame();
+function watchIntro(){
+  for(let i=0;i<1800 && objectiveIntroPlaying();i++)tick();
+  assert.ok(!waveIntro);
+}
+watchIntro();
 pauseGame();ui.replayChapter.onclick();assert.ok(waveIntro);
 function press(key,repeat=false){
   listeners.keydown({key,repeat,target:document.body,preventDefault(){}});
@@ -147,7 +164,7 @@ for(let n=2;n<=22;n++){
   pauseGame();press(backtick);press('w');
   listeners.keyup({key:'w'});listeners.keyup({key:backtick});
   assert.equal(wave,n+1);
-  if(n<22){assert.ok(waveIntro);draw()}
+  if(n<22){assert.ok(waveIntro);draw();watchIntro()}
 }
 assert.equal(movie,'ending');
 finishFilm();
@@ -182,6 +199,50 @@ console.log('Lesson replay, controls, pause-only cheats, skip and repeat guard p
   assert.equal(lessons.active,'merge');assert.equal(samples,3);
   begin(8,atomOf('He'));assert.equal(lessons.active,'strip');
   begin(9,{z:1,n:1,e:0});assert.equal(lessons.active,'fusion');
+  begin(15,atomOf('O'));
+  const cloud=bodies.find(b=>b.bulk==='Cloud');
+  const place=spec=>Object.assign(particle(0,0,cloud.x,cloud.y,20,5),spec,{grace:2});
+  const group=[place(atomOf('O')),place(atomOf('H',1)),place({z:0,n:1,e:0}),
+    place({z:0,n:0,e:1}),place(galleryCompound(recipes[1]))];
+  Object.assign(player,place(atomOf('O')));
+  const absorbed=player;
+  bodies=[player,...group,cloud];
+  half=targetHalf(environment());
+  tick();
+  assert.ok(group.every(b=>b.removed) && absorbed.removed);
+  assert.ok(!player.removed && player===bodies[0] && sameSpecies(player,atomOf('O')));
+  assert.ok(bodies.includes(cloud) && !contactPatch(player,cloud));
+  assert.equal(samples,0);
+  const nextAtom=Object.assign(particle(0,0,-220,60),atomOf('N'));
+  Object.assign(player,place(galleryCompound(recipes.find(r=>r.formula===formulaText('H2O')))));
+  bodies=[player,cloud,nextAtom];
+  tick();
+  assert.equal(player,nextAtom);assert.equal(samples,1);
+  assert.ok(completed.has(formulaText('H2O')));
+  begin(19,atomOf('C'));
+  const rock=x=>Object.assign(particle(0,0,x,0),stageBody('Rock'));
+  const near=rock(60),far=rock(100);
+  bodies=[player,near,far];targetBody=null;refreshTarget();updateGuidance();
+  assert.equal(targetBody,near);
+  const size=targetHalf(environment());
+  assert.ok(size>470);
+  near.x=300;
+  clock+=.99;refreshTarget();assert.equal(targetBody,near);
+  clock+=.02;refreshTarget();trackTarget();assert.equal(targetBody,far);
+  assert.equal(marker.x,far.x);
+  far.removed=true;refreshTarget();assert.equal(targetBody,near);
+  bodies=[player,near];assert.equal(targetHalf(environment()),size);
+  clock+=hintDelay();updateGuidance();trackTarget();draw();
+  assert.ok(hintVisible() && ui.assistedSkip.hidden);
+  clock+=29.9;updateGuidance();draw();ui.assistedSkip.onclick();
+  assert.equal(mainWave(),19);assert.ok(ui.assistedSkip.hidden);
+  clock+=.2;updateGuidance();draw();assert.ok(!ui.assistedSkip.hidden);
+  samples++;updateGuidance();draw();assert.ok(ui.assistedSkip.hidden && !hintVisible());
+  clock+=hintDelay()+.1;updateGuidance();clock+=31;updateGuidance();draw();
+  assert.ok(!ui.assistedSkip.hidden);
+  ui.assistedSkip.onclick();assert.ok(waveIntro && !waveIntro.recap && mainWave()===20);
+  endWaveIntro();
+  console.log('Simultaneous absorption, replacement, delivery, nearest hint and timed skip passed');
   begin(15,atomOf('O'));assert.equal(lessons.active,'choice');
   const oldRecipe=recipe;press('r');listeners.keyup({key:'r'});
   assert.notEqual(oldRecipe,recipe);
@@ -330,13 +391,13 @@ for(const symbol of ['H','O','Fe']){
   const well={...particle(0,0,0,0),bulk:'Cloud',units:1};
   player={...particle(0,0,130,0),...atomOf(symbol)};
   bodies=[player,well];
-  // Keep this two-body gravity test isolated from random Planet arrivals.
+  // Test the warning outside the absorption radius, then dash to safety.
   nextArrival=Infinity;half=targetHalf();
-  keys.add('d');
-  for(let i=0;i<7*120;i++)tick();
+  updateEscapeHint(well);clock+=7;updateEscapeHint(well);
   assert.ok(ui.escapeHint.hidden);
-  for(let i=0;i<2*120;i++)tick();
-  assert.ok(!ui.escapeHint.hidden && player.x<130);
+  clock+=2;updateEscapeHint(well);
+  assert.ok(!ui.escapeHint.hidden);
+  keys.add('d');
   keys.add('shift');
   for(let i=0;i<5*120 && player.x<210;i++)tick();
   assert.ok(player.x>=210,symbol+' should escape on dash');
@@ -428,7 +489,7 @@ console.log('Planet mix, both collection gates, inhabited element, save and repl
 reset();resumeGame();
 for(const room of [1,2]){
   assert.equal(wave,room);
-  ui.chapterSkip.onclick();
+  watchIntro();
   const start=clock;
   for(let i=0;i<1500 && !waveIntro;i++){
     updateGuidance();

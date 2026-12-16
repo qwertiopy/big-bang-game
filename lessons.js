@@ -61,7 +61,7 @@ function lessonForState(){
   if(lessons.active==='deliver' && player!==lessons.firstBody && !countsForDelivery())
     learn('deliver','Delivered. You now steer the next atom.');
   if(mode==='bond' && countsForDelivery()){
-    if(!done.has('deliver') || age<14 || hintVisible())return card('deliver','Enter the pale cloud','Carry '+player.product+' into the pale centre. The cloud absorbs it and you take control of another atom. Dash out if you get stuck.','Shift','Delivery');
+    if(!done.has('deliver') || age<14 || hintVisible())return card('deliver','Enter the pale cloud','Carry '+player.product+' into the pale centre. It absorbs everything on contact. You then steer another atom.','Shift','Delivery');
     return;
   }
   if(mode==='bond' && player.atoms && !followsRecipe())return card('undo','Break the last bond','Press X to undo your last merge. Repeat until you can use the ingredients for '+recipe.formula+'.','X','Recovery');
@@ -87,7 +87,7 @@ function lessonForState(){
     const next=missingPart();
     if(!next)return;
     const name=speciesName(stageBody(next));
-    return card('bond','Build '+recipe.formula,'Touch '+name+'. Compatible atoms rearrange on contact. Press X to undo the last bond.','X',n===14?'Each circle is an atom':'Bonding');
+    return card('bond','Build '+recipe.formula,'Touch '+name+'. Press X to undo a bond. Stay clear of the cloud until you finish building.','X',n===14?'Each circle is an atom':'Bonding');
   }
   if(mode==='bulk' && ((!samples && [7,12,17,19].includes(n)) || (lessons.replaying && age<12)))
     return card('merge',n===7?'Gather gas':n===12?'Gather enriched gas':'Grow by contact','Steer into a smaller body. Each merge adds its mass and counts once. White ripples show gravitational pull.','','Accretion');
@@ -99,7 +99,7 @@ function lessonForState(){
       n===9?'Touch another deuteron to form helium-4. Each deuteron contains one proton and one neutron.':'Aim for '+target+'. Dash straight at it if a gentle collision fails.','Shift','Fusion');
   }
   if(mode==='bulk' && samples===1 && age<12)return card('mass','One merge counted','A large clump adds more mass. Your objective counts each contact once.','','Progress');
-  if(hintVisible())return card('ring','Follow the dashed ring','It marks a useful target. A white arrow points toward it when it is off screen.','','Hint');
+  if(hintVisible())return card('ring','Follow the dashed ring','The ring checks for a closer target every second. Follow the arrow if it moves off screen.','','Hint');
 }
 function renderLesson(){
   if(lessons.wave!==wave)resetLesson();

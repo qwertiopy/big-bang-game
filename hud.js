@@ -1,5 +1,6 @@
 // Guidance advances on simulation time only. Moving targets, failed attempts
 // and redoing a lost step never postpone a hint.
+let hintStarted=null;
 let guidanceWave=-1,bestProgress=-1,lastProgress=0;
 let lastRoster=-Infinity,rosterView='';
 const speciesTiles=new Map();
@@ -15,7 +16,7 @@ function updateEscapeHint(cloud){
 }
 function resetGuidance(){
   updateEscapeHint(null);
-  guidanceWave=-1;bestProgress=-1;lastProgress=0;lastRoster=-Infinity;
+  hintStarted=null;guidanceWave=-1;bestProgress=-1;lastProgress=0;lastRoster=-Infinity;
 }
 function hintDelay(){
   const n=mainWave();
@@ -32,19 +33,27 @@ function stageProgress(){
   return samples+(player.atoms?.length||1)/(recipe.parts.length+1);
 }
 function updateGuidance(){
-  if(wave===1||wave===2){
-    if(!targetBody||targetBody.removed||!canFuse(player,targetBody)){
-      targetBody=bodies.find(b=>b!==player && !b.removed && canFuse(player,b));
-    }
-    if(targetBody){marker.x=targetBody.x;marker.y=targetBody.y;marker.elapsed=1}
-    return;
+  if(wave===0 || wave>22)return;
+  if(wave<=2){
+    selectNearest(b=>b!==player && !b.removed && canFuse(player,b));
+    trackTarget();
   }
-  if(!stage())return;
   if(guidanceWave!==wave){
     guidanceWave=wave;lastProgress=clock;bestProgress=-1;
   }
   const progress=stageProgress()+(pendingSeed?0:.01);
-  if(progress>bestProgress){bestProgress=progress;lastProgress=clock}
+  if(progress>bestProgress){
+    bestProgress=progress;lastProgress=clock;hintStarted=null;
+  }
+  if(hintStarted===null && (hintVisible() || recoveryHint()))hintStarted=clock;
+}
+function recoveryHint(){
+  if(wave===1||wave===2)return player.e?'Press X to eject the electron before merging.':'';
+  if(!stage() || guidanceWave!==wave || clock-lastProgress<hintDelay() || hintVisible())return '';
+  return player.atoms?'Press X to undo a bond and try again.':'';
+}
+function canSkipStuckWave(){
+  return wave>0 && wave<=22 && guidanceWave===wave && hintStarted!==null && clock-hintStarted>=30;
 }
 function hintVisible(){
   if(!targetBody || targetBody.removed || scaleChange)return false;
@@ -242,7 +251,21 @@ function waveObjective(){
   if(stage()[2]==='bulk')return stage()[1]+' ('+stage()[5]+' merges)';
   return stage()[1];
 }
+// Approximate ages along the campaign path. Several waves share one era.
+const cosmicAges=[
+  '3 minutes','3 minutes',
+  '20 minutes','10,000 years','100,000 years','380,000 years',
+  '400,000 years','1 million years','100 million years',
+  '200 million years','200 million years','200 million years','200 million years',
+  '0.2 to 9 billion years','9 billion years','9 billion years',
+  '9.2 billion years','9.2 billion years','9.2 billion years',
+  '9.2 billion years','9.2 billion years','9.2 billion years'
+];
 function renderHud(){
+  ui.assistedSkip.hidden=!canSkipStuckWave();
+  const recovery=recoveryHint();
+  ui.recoveryHint.hidden=!recovery;
+  if(recovery)setLabel(ui.recoveryHint,recovery);
   ui.waveHud.hidden=ui.mission.hidden=!!scaleChange;
   if(scaleChange)return;
   const tutorial=wave===1||wave===2;
@@ -251,7 +274,8 @@ function renderHud(){
   const current=tutorial?stageProgress():Math.min(amount,samples);
   const label=tutorial?'Tutorial '+wave+' / 2':goal?'Wave '+mainWave()+' / 20':homeElement?'Earth':'Planet';
   setLabel(ui.waveIndex,label);
-  setLabel(ui.waveName,tutorial?'First nuclei':goal?.[0]||practiceRule?.name||'Free play');
+  const story=waveStories[wave-1];
+  setLabel(ui.waveName,story?'~'+cosmicAges[wave-1]+' after the Big Bang':practiceRule?.name||'Free play');
   ui.activeRecipe.hidden=goal?.[2]!=='bond';
   if(!ui.activeRecipe.hidden){
     const remaining=goal[4]==='choice'?'':remainingRecipes().map(r=>r.formula).join(' / ');
@@ -265,6 +289,10 @@ function renderHud(){
   ui.waveFill.style.width=percent+'%';
   ui.waveTrack.setAttribute('aria-valuenow',String(percent));
   setLabel(ui.progressCount,current+' / '+amount);
+  ui.missionSummary.hidden=!story;
+  if(ui.mission.tabIndex!==(story?0:-1))ui.mission.tabIndex=story?0:-1;
+  setLabel(ui.missionEra,story?.[0]||'');
+  setLabel(ui.missionStory,story?.[1]||'');
   if(tutorial||goal)setLabel(ui.objective,waveObjective());
   ui.collectionStatus.hidden=wave!==0;
   if(wave===0){

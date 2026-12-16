@@ -29,7 +29,8 @@ body.cinematic :is(.brand,#waveHud,#mission,#tools,#notice,#escapeHint,figure,#l
 #waveHud{position:fixed;top:var(--inset);left:50%;transform:translateX(-50%);width:min(500px,100vw - 720px);pointer-events:none;z-index:1}
 .waveHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums;background:var(--panel);padding:10px 16px;border:1px solid var(--edge);border-radius:15px 15px 0 0}
 #waveHud:has(#waveTrack[hidden]) .waveHeading{border-radius:14px}
-#waveName{font-size:clamp(17px,1.4vw,22px);letter-spacing:-.035em;line-height:1.15;text-align:center}
+#waveIndex,#progressCount{white-space:nowrap}
+#waveName{text-wrap:balance;font-size:clamp(14px,1.25vw,19px);letter-spacing:-.035em;line-height:1.15;text-align:center}
 #waveIndex,#progressCount{white-space:nowrap}
 #progressCount{font-size:14px;font-weight:750}
 #waveTrack{border-radius:0 0 10px 10px;background:#ffffff43;height:7px;overflow:hidden}
@@ -42,7 +43,16 @@ body.cinematic :is(.brand,#waveHud,#mission,#tools,#notice,#escapeHint,figure,#l
 #lightElements.compounds{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
 #lesson,#mission,figure,#notice,#escapeHint{position:fixed;background:var(--panel);border:1px solid var(--edge);border-radius:16px;box-shadow:0 5px 20px #0004}
 #lesson,#mission,figure{bottom:var(--inset);padding:16px 18px}
-#mission{left:var(--inset);width:min(27vw,360px);pointer-events:none}
+#mission{left:var(--inset);width:min(27vw,360px);z-index:2}
+#mission[tabindex="0"]{cursor:help}
+#mission[tabindex="0"] #missionLabel:after{content:'?';border:1px solid currentColor;border-radius:50%;width:15px;line-height:15px;text-align:center;letter-spacing:0}
+#missionSummary{display:none;position:absolute;bottom:100%;left:0;width:min(340px,100vw - 2 * var(--inset));padding-bottom:9px;cursor:default}
+#missionSummaryInner{background:#101010fa;border:1px solid #ffffff50;border-radius:12px;box-shadow:0 5px 20px #0008;padding:13px 16px;font-size:14px;line-height:1.5}
+#missionEra{display:block;margin-bottom:5px}
+#mission:is(:hover,:focus-visible) #missionSummary{display:block}
+#assistedSkip{pointer-events:auto;margin-top:10px;font-size:14px;padding:7px 13px;color:#111;background:#fff}
+#assistedSkip:hover{background:#ddd}
+#recoveryHint{margin-top:8px;font-size:14px}
 #missionLabel{display:flex;align-items:center;gap:9px}
 #missionLabel:before{content:'';width:7px;height:7px;border:1.5px solid white;transform:rotate(45deg)}
 #objective{font-size:clamp(18px,1.65vw,25px);font-weight:700;letter-spacing:-.035em;line-height:1.2;margin:6px 0 0;overflow-wrap:anywhere}
@@ -208,7 +218,10 @@ fieldset input[type=range],select{width:100%;display:block;margin:6px 0;color:wh
   <div aria-live="polite"><strong id="lessonTitle"></strong><p id="lessonText"></p></div>
   <div id="lessonKeys"></div>
 </aside>
-<aside id="mission" aria-live="polite"><div id="missionLabel">Objective</div><p id="objective"></p><div id="collectionStatus" hidden></div></aside>
+<aside id="mission" aria-live="polite" aria-labelledby="objective" aria-describedby="missionSummary">
+<div id="missionSummary" role="tooltip" hidden><div id="missionSummaryInner"><span class="eyebrow" id="missionEra"></span><span id="missionStory"></span></div></div><div id="missionLabel">Objective</div><p id="objective"></p><div id="collectionStatus" hidden></div>
+<div id="recoveryHint" hidden></div>
+<button id="assistedSkip" hidden>Skip wave &rarr;</button></aside>
 <div id="escapeHint" role="status" hidden>Hold <kbd>Shift</kbd> and steer away from the cloud to escape.</div>
 <div id="notice" role="status"></div>
 <figure><canvas id="atom" width="96" height="80" aria-label="Your structure"></canvas><figcaption><span id="preview"></span><strong id="identity"></strong><span id="counts"></span></figcaption></figure>
@@ -332,11 +345,15 @@ function targetHalf(env){
   if(!stage())return wave===0?(practiceRule?650:600)*Math.pow(mass(player),.18):tutorialHalf[wave]*expansionFactor();
   // Area scales with population, so a low population setting still feels dense.
   // Merging gas changes the count of circles, not the volume of the cloud.
-  const gas=stage()[4]==='Gas';
-  const population=gas?Math.max(24,Number(ui.population.value)):Math.max(8,bodies.length-1);
+  const mode=stage()[2],gas=stage()[4]==='Gas';
+  // Preserve steering room as parcels merge or clouds consume ingredients.
+  const complex=mode==='bulk'||(mode==='bond' && mainWave()>=14)||
+    (mode==='fusion' && mainWave()>=10);
+  const population=complex?Math.max(24,Number(ui.population.value)):Math.max(8,bodies.length-1);
   const base=345*Math.sqrt(population/36*100/env.density);
   const clearance=waveView()==='atoms'?1.22:1;
-  return Math.max(gas?600:215,base*clearance,radius(player)+100)*expansionFactor();
+  const space=complex?(gas?1.18:1.32):1;
+  return Math.max(gas?710:complex?470:215,base*clearance*space,radius(player)+100)*expansionFactor();
 }
 function resizeArena(env){
   const next=half+(targetHalf(env)-half)*(1-Math.exp(-step*.86));
@@ -423,16 +440,11 @@ function collide(a,b){
      (Math.abs(a.x-b.x)>2*atomSize || Math.abs(a.y-b.y)>2*atomSize))return;
   const patch=contactPatch(a,b);
   if(!patch)return;
+  if(a.bulk==='Cloud'||b.bulk==='Cloud'){stageContact(a,b,0);return}
   const {nx,ny,overlap}=patch,m=mass(a),k=mass(b),sum=m+k;
   const relative=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
   const speed=Math.hypot(a.vx-b.vx,a.vy-b.vy);
   if(relative<=0 && (wave!==0 || ui.reactions.checked) && stageContact(a,b,speed,-relative))return;
-  if(a.bulk==='Cloud' || b.bulk==='Cloud'){
-    const moving=a.bulk==='Cloud'?b:a,sign=moving===a?-1:1;
-    moving.x+=sign*nx*overlap;moving.y+=sign*ny*overlap;
-    if(relative<0){moving.vx-=sign*1.85*relative*nx;moving.vy-=sign*1.85*relative*ny}
-    return;
-  }
   a.x-=nx*overlap*k/sum;a.y-=ny*overlap*k/sum;b.x+=nx*overlap*m/sum;b.y+=ny*overlap*m/sum;
   if(relative>=0)return;
   const impulse=-1.85*relative/(1/m+1/k);
@@ -482,8 +494,14 @@ function tick(){
     b.grace-=step;b.x+=b.vx*step;b.y+=b.vy*step;
     containBody(b);
   }
+  if(centre)absorbContacts(centre);
   const count=bodies.length;
-  for(let i=0;i<count;i++)for(let j=i+1;j<count;j++)if(!bodies[i].removed&&!bodies[j].removed)collide(bodies[i],bodies[j]);
+  for(let i=0;i<count;i++){
+    if(bodies[i]===centre)continue;
+    for(let j=i+1;j<count && !bodies[i].removed;j++){
+      if(bodies[j]!==centre && !bodies[j].removed)collide(bodies[i],bodies[j]);
+    }
+  }
   bodies=bodies.filter(b=>!b.removed);
   checkWaveGoal();
   if(stage())trackTarget();
@@ -523,15 +541,6 @@ function draw(){
   ctx.fillStyle='#314056';
   const firstGridLine=-Math.floor(half/55)*55;
   for(let x=firstGridLine;x<half;x+=55)for(let y=firstGridLine;y<half;y+=55)ctx.fillRect(x,y,2,2);
-  if(!waveIntro && hintVisible()){
-    ctx.strokeStyle='white';ctx.lineWidth=1.5;
-    const dx=marker.x-player.x,dy=marker.y-player.y;
-    if(Math.abs(dx)>w/2-35||Math.abs(dy)>Math.max(20,h/2-148)){
-      const scale=Math.min((w/2-35)/Math.max(1,Math.abs(dx)),(Math.max(20,h/2-148))/Math.max(1,Math.abs(dy)));
-      ctx.save();ctx.translate(player.x+dx*scale,player.y+dy*scale);ctx.rotate(Math.atan2(dy,dx));
-      ctx.beginPath();ctx.moveTo(-7,-5);ctx.lineTo(0,0);ctx.lineTo(-7,5);ctx.stroke();ctx.restore();
-    }
-  }
   // Gas sits in front of the arena particles, while the player stays legible.
   function drawBody(b){
     ctx.save();ctx.translate(b.x,b.y);paintMatter(ctx,b,clock);ctx.restore();
@@ -541,11 +550,30 @@ function draw(){
   if(cloud)drawBody(cloud);
   if(!waveIntro)drawBody(player);
   if(!waveIntro && hintVisible()){
+    const dx=marker.x-player.x,dy=marker.y-player.y;
+    const pulse=.5+.5*Math.sin(clock*5);
+    const scale=Math.min(1,Math.max(15,w/2-44)/Math.max(1,Math.abs(dx)),
+      Math.max(20,h/2-148)/Math.max(1,Math.abs(dy)));
     ctx.save();ctx.translate(marker.x,marker.y);
-    ctx.strokeStyle='white';ctx.setLineDash([3,4]);ctx.beginPath();
-    ctx.arc(0,0,radius(targetBody)+5,0,2*Math.PI);ctx.stroke();
-    ctx.fillStyle='white';ctx.font='12px system-ui';ctx.textAlign='center';
-    if(marker.elapsed===1)ctx.fillText(speciesName(targetBody),0,-radius(targetBody)-10);
+    ctx.globalAlpha=.5+.5*marker.elapsed;
+    const r=radius(targetBody)+8;
+    ctx.fillStyle='rgba(255,255,255,.17)';
+    ctx.beginPath();ctx.arc(0,0,r+4*pulse,0,2*Math.PI);ctx.fill();
+    ctx.strokeStyle='#000';ctx.lineWidth=5;
+    ctx.beginPath();ctx.arc(0,0,r,0,2*Math.PI);ctx.stroke();
+    ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.setLineDash([8,4]);
+    ctx.lineDashOffset=-clock*12;ctx.stroke();ctx.setLineDash([]);
+    if(scale===1){
+      ctx.font='bold 14px system-ui, sans-serif';ctx.textAlign='center';
+      ctx.strokeStyle='#000';ctx.lineWidth=5;ctx.fillStyle='#fff';
+      const label=speciesName(targetBody);
+      ctx.strokeText(label,0,-r-10);ctx.fillText(label,0,-r-10);
+    }else{
+      ctx.translate((scale-1)*dx,(scale-1)*dy);ctx.rotate(Math.atan2(dy,dx));
+      ctx.translate(pulse*5,0);ctx.fillStyle='white';ctx.strokeStyle='#111';ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-12,-11);ctx.lineTo(-7,0);ctx.lineTo(-12,11);
+      ctx.closePath();ctx.stroke();ctx.fill();
+    }
     ctx.restore();
   }
   if(waveIntro)return;
@@ -790,10 +818,15 @@ function lockCheats(){
 }
 function cheatsOpen(){return backtickHeld && paused && ui.menu.open && !ui.cheats.disabled}
 function skipFromPause(){
-  if(!cheatsOpen() || wave<1 || wave>22)return;
+  if(!cheatsOpen() || objectiveIntroPlaying() || wave<1 || wave>22)return;
   resumeGame();skipWave();
 }
 ui.skipWaveButton.onclick=skipFromPause;
+ui.assistedSkip.onclick=()=>{
+  if(paused || movie || waveIntro || !canSkipStuckWave())return;
+  ui.assistedSkip.hidden=true;
+  skipWave();
+};
 ui.menu.onclose=()=>{if(!ui.menu.open)lockCheats()};
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden)lockCheats()});
 addEventListener('keydown',e=>{
@@ -803,7 +836,7 @@ addEventListener('keydown',e=>{
     if(!e.repeat){
       backtickHeld=true;
       ui.cheats.hidden=ui.cheats.disabled=false;
-      ui.skipWaveButton.hidden=wave<1||wave>22;
+      ui.skipWaveButton.hidden=objectiveIntroPlaying()||wave<1||wave>22;
       ui.cheats.scrollIntoView?.({block:'nearest'});
     }
     return;
