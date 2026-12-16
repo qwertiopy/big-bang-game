@@ -1,43 +1,95 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Big Bang Game</title>
 <style>
-:root{color-scheme:dark;font:15px system-ui,sans-serif;color:white;background:#101624}
-*{box-sizing:border-box}body{margin:0}#arena{position:fixed;inset:0;width:100%;height:100%}
-button,input,summary{font:inherit;accent-color:white;cursor:pointer}
-button{border:1px solid #666;border-radius:6px;background:#161616;color:white;padding:.5em .85em}
-button:hover,button:focus-visible{background:#353535}
-.brand{position:fixed;top:20px;left:20px;font-size:13px;letter-spacing:.08em;font-weight:700;opacity:.4}
-#notice{position:fixed;top:55%;width:100%;margin-top:40px;text-align:center;color:#ccc;pointer-events:none}
-figure{position:fixed;bottom:14px;right:14px;margin:0;text-align:center;font-size:11px;color:#ccc}
-#atom{display:block;margin:auto}dialog{background:#151515;color:white;border:1px solid #666;border-radius:12px;padding:22px;width:min(350px,90vw);max-height:85vh;overflow:auto}
-dialog::backdrop{background:#0009}#intro{margin:14px auto auto}h2{font-size:20px;margin:0 0 12px}p{line-height:1.5}details{margin-top:18px}label{display:block;margin:12px 0}input[type=range]{display:block;width:100%}
-kbd{font:inherit;font-size:.8em;color:#bbb}
-#gallery{width:min(460px,92vw)}#lightElements{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
-body.cinematic :is(#substances,.brand,#objective,#notice,#escapeHint,#galleryButton,#pauseButton,figure){visibility:hidden}
-#notice{top:58%}
-#escapeHint{position:fixed;top:32%;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;padding:9px 14px;border-radius:9px;border:1px solid #ffffff66;background:#090909eb;font-size:14px;text-align:center;pointer-events:none}
-#escapeHint kbd{font-size:inherit;color:white;font-weight:bold}
-#lightElements.compounds{grid-template-columns:repeat(5,1fr)}
-select{max-width:100%;font:inherit;background:#111;color:white;border:1px solid #777;border-radius:5px;padding:5px}
-#gallery{width:min(920px,94vw)}
-#lightElements:not(.compounds){grid-template-columns:repeat(18,minmax(30px,1fr));overflow:auto}
-#lightElements.compounds{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
-body.cinematic :is(#waveHud,#mission,#tools){visibility:hidden}
-#tools{position:fixed;right:16px;top:16px;display:flex;gap:6px}
-#tools button{font-size:13px;padding:9px 12px;background:#070707dc;border-color:#ffffff40;border-radius:9px}
+:root{color-scheme:dark;font:15px/1.45 system-ui,sans-serif;color:white;background:#080808;--edge:#ffffff30;--panel:#0a0a0af2;--muted:#bbb;--inset:clamp(12px,1.6vw,26px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+#arena{position:fixed;inset:0;width:100%;height:100%}
+button,input,select,summary,kbd{font:inherit;color:inherit}
+button,summary,select,input[type=checkbox],input[type=range]{cursor:pointer}
+button,input,select{accent-color:white;background:#181818;border:1px solid var(--edge);border-radius:9px;padding:9px 12px;max-width:100%}
+button{font-weight:600;font-size:14px;transition:background .15s,border-color .15s}
+button:hover,select:hover,summary:hover{background:#303030;border-color:#888}
+:focus-visible{outline:2px solid white;outline-offset:3px}
+.primary,button[aria-pressed=true]{color:#090909;background:white}
+.primary:hover,button[aria-pressed=true]:hover{background:#ddd}
+.wide{width:100%;margin:5px 0}
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;padding:1px 5px;border:1px solid #ffffff45;border-bottom-width:2px;border-radius:5px;background:#222;color:white;font-size:12px;font-weight:650;line-height:1.5}
+.brand,.eyebrow,#waveIndex,#lessonTag,#missionLabel,#preview,legend,h3{font-size:11px;font-weight:700;letter-spacing:.105em;text-transform:uppercase;color:var(--muted)}
+.brand{position:fixed;top:var(--inset);left:var(--inset);opacity:.55;display:flex;gap:9px;align-items:center}
+.brand:before{content:"";display:block;border-radius:50%;width:14px;height:14px;border:1px solid white;box-shadow:inset 0 0 0 4px #111,inset 0 0 0 8px white}
+body.cinematic :is(.brand,#waveHud,#mission,#tools,#notice,#escapeHint,figure,#lesson){visibility:hidden}
+#tools{position:fixed;right:var(--inset);top:var(--inset);display:flex;gap:6px}
+#tools button{background:var(--panel);font-size:13px;padding:8px 11px}
 #tools button:hover{background:#333}
-#pauseButton{display:flex;align-items:center;justify-content:center;width:38px}
-#pauseButton i{width:11px;height:13px;border-inline:4px solid white}
-#waveHud{position:fixed;left:50%;top:16px;transform:translateX(-50%);width:min(480px,100vw - 700px);text-shadow:0 2px 5px black;pointer-events:none}
-.waveHeading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
-#waveName{font-size:clamp(19px,2vw,26px);line-height:1.2;letter-spacing:-.035em;text-align:center}
-#waveIndex,#missionLabel{font-weight:750;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:#ddd}
-#progressCount{font-size:14px;font-weight:700}
+#tools kbd{margin-left:4px}
+#pauseButton{display:grid;place-items:center;width:40px}
+#pauseButton i{width:12px;height:14px;border-inline:4px solid white}
+#waveHud{position:fixed;top:var(--inset);left:50%;transform:translateX(-50%);width:min(500px,100vw - 720px);pointer-events:none;z-index:1}
+.waveHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums;background:var(--panel);padding:10px 16px;border:1px solid var(--edge);border-radius:15px 15px 0 0}
+#waveHud:has(#waveTrack[hidden]) .waveHeading{border-radius:14px}
+#waveName{font-size:clamp(17px,1.4vw,22px);letter-spacing:-.035em;line-height:1.15;text-align:center}
 #waveIndex,#progressCount{white-space:nowrap}
-#ejectKeys{text-align:center;font-size:13px;margin:8px 0;color:#ddd}#ejectKeys kbd{font-size:inherit;border:1px solid #777;padding:0 4px;border-radius:4px;color:white}
-#waveTrack{height:9px;background:#ffffff30;border-radius:6px;overflow:hidden;margin:10px 0;box-shadow:0 0 0 2px #0008}
-#waveFill{height:100%;width:0;background:white;display:block;border-radius:inherit;transition:width .22s ease}
-#speciesList{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;pointer-events:auto;padding:2px 0 5px}
+#progressCount{font-size:14px;font-weight:750}
+#waveTrack{border-radius:0 0 10px 10px;background:#ffffff43;height:7px;overflow:hidden}
+#waveFill{background:white;transition:width .2s ease;display:block;height:100%;width:0}
+#activeRecipe{font-size:13px;text-align:center;padding:6px;background:var(--panel);border-radius:0 0 6px 6px}
+#ejectKeys{text-align:center;font-size:12px;background:var(--panel);border-radius:9px;padding:5px;margin-top:4px}
+#speciesList{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:8px;pointer-events:auto}
+#lightElements{display:grid;gap:5px}
+#lightElements:not(.compounds){grid-template-columns:repeat(18,minmax(34px,1fr));overflow:auto;padding:3px}
+#lightElements.compounds{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
+#lesson,#mission,figure,#notice,#escapeHint{position:fixed;background:var(--panel);border:1px solid var(--edge);border-radius:16px;box-shadow:0 5px 20px #0004}
+#lesson,#mission,figure{bottom:var(--inset);padding:16px 18px}
+#mission{left:var(--inset);width:min(27vw,360px);pointer-events:none}
+#missionLabel{display:flex;align-items:center;gap:9px}
+#missionLabel:before{content:'';width:7px;height:7px;border:1.5px solid white;transform:rotate(45deg)}
+#objective{font-size:clamp(18px,1.65vw,25px);font-weight:700;letter-spacing:-.035em;line-height:1.2;margin:6px 0 0;overflow-wrap:anywhere}
+#collectionStatus{font-size:13px;color:#ddd;margin-top:6px}
+#lesson{left:50%;transform:translateX(-50%);width:min(430px,41vw);padding-top:11px}
+.lessonTop,.row,.galleryBar,.setting{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#dismissLesson{background:none;border:0;font-size:21px;line-height:1;padding:2px 6px;color:#aaa}
+#dismissLesson:hover{color:white;background:#333}
+#lessonTitle{font-size:18px;letter-spacing:-.02em}
+#lessonText{font-size:14px;line-height:1.4;margin:4px 0 0;color:#ddd}
+#lessonKeys{display:flex;align-items:center;gap:6px}
+#lessonKeys:not(:empty){margin-top:10px}
+#lessonKeys kbd{min-width:29px;padding:3px 7px}
+#lessonKeys .pressed{background:white;color:#111}
+figure{margin:0;right:var(--inset);display:flex;align-items:center;gap:8px;max-width:26vw;padding:12px;pointer-events:none}
+#atom{display:block;width:clamp(50px,6vw,96px);height:auto}
+figcaption{min-width:0}
+figcaption span,figcaption strong{display:block;overflow-wrap:anywhere}
+#identity{font-size:16px;letter-spacing:-.02em}
+#counts{color:#ccc;font-size:12px;font-variant-numeric:tabular-nums}
+#notice,#escapeHint{max-width:90vw;width:max-content;left:50%;transform:translateX(-50%);text-align:center;padding:8px 14px;font-size:14px;pointer-events:none}
+#notice{top:60%}#notice:empty{display:none}#escapeHint{top:31%}
+dialog{padding:26px;color:white;background:#101010;border:1px solid #ffffff3b;border-radius:20px;width:min(460px,94vw);max-height:90dvh;overflow:auto;box-shadow:0 26px 90px #0009}
+dialog::backdrop{background:#000a;backdrop-filter:blur(7px)}
+h2{font-size:28px;letter-spacing:-.04em;margin:3px 0 16px;line-height:1.14}
+dialog p{font-size:14px;color:#ccc;margin:14px 0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:6px 0 14px}
+.actions button:last-child:nth-child(odd){grid-column:1/-1}
+.setting,details,.guide>div{border-top:1px solid var(--edge);font-size:14px;padding:11px 0}
+.setting input[type=checkbox]{width:18px;height:18px}
+#binding{text-align:center;width:42px;padding:5px}
+details{padding-bottom:0}
+summary{color:#ccc;font-size:13px}
+fieldset{margin:15px 0 0;border:1px solid #555;border-radius:12px;padding:14px;min-width:0}
+fieldset label,#chooseRecipe label{display:block;font-size:13px;color:#ddd;margin:12px 0}
+fieldset input[type=range],select{width:100%;display:block;margin:6px 0;color:white}
+#postgame:not([hidden])~#resume{background:#242424;color:white}
+.guide>div{display:flex;align-items:center;gap:5px;color:#bbb;font-size:12px}
+.guide span{margin-left:auto;text-align:right;width:58%;color:white;font-size:14px}
+#gallery{width:min(1040px,94vw);padding-top:0}
+.galleryHeader{position:sticky;top:0;z-index:2;background:#101010;padding:20px 0 14px;margin-bottom:12px;border-bottom:1px solid var(--edge)}
+.galleryHeader h2{margin:0;font-size:clamp(18px,2vw,24px)}
+.galleryBar{margin-top:14px;flex-wrap:wrap;justify-content:start;font-size:13px}
+.galleryBar input[type=search]{flex:1;min-width:140px}
+.galleryBar label{white-space:nowrap}
+#isotopes{padding:0;list-style:none;columns:2 320px;color:#ddd;font-size:13px;line-height:1.65}
+#isotopes li{break-inside:avoid}
 #lightElements button,.species{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;align-content:center;gap:1px;min-width:0;padding:2px;border:1px solid #ffffff38;border-radius:9px;background:#090909eb;cursor:help;font-size:15px;color:#aaa}
 #lightElements button{aspect-ratio:1}
 #lightElements button:is(:hover,:focus-visible),.species:is(:hover,:focus-visible){background:#262626;border-color:white;outline:0}
@@ -61,28 +113,7 @@ body.cinematic :is(#waveHud,#mission,#tools){visibility:hidden}
 .speciesFan button{display:grid;justify-items:center;gap:2px;font-size:11px;min-width:54px;margin:1px -1px;padding:4px;cursor:help}
 .speciesFan button:is(:hover,:focus-visible){position:relative;border-color:white;outline:0;background:#343434}
 .species b{font-size:11px;line-height:1;font-variant-numeric:tabular-nums}
-#collectionStatus{font-size:13px;color:#ccc;margin-top:8px}
-#mission{position:fixed;left:22px;bottom:22px;width:min(375px,45vw);border:1px solid #ffffff40;border-radius:15px;background:#080808e8;box-shadow:0 6px 24px #0003;padding:17px 20px;pointer-events:none}
-#missionLabel{display:flex;gap:9px;align-items:center}
-#missionLabel:before{content:'';width:9px;height:9px;border:2px solid white;transform:rotate(45deg)}
-#objective{font-size:clamp(18px,1.75vw,24px);font-weight:700;letter-spacing:-.025em;line-height:1.18;margin:9px 0 0}
-@media(max-width:1160px){
-  #tools button:not(#pauseButton){font-size:0;padding:8px;width:38px}
-  #tools kbd{font:700 14px system-ui;color:white}
-  #waveHud{width:min(450px,100vw - 330px)}
-}
-@media(max-width:680px){
-  .brand{display:none}#tools{top:auto;bottom:10px;right:10px}
-  #waveHud{width:92vw;top:12px}figure{bottom:54px;right:10px}
-  #mission{left:10px;bottom:10px;width:calc(100vw - 166px);padding:12px}
-  #objective{font-size:17px}
-}
-@media(max-height:540px){
-  #waveHud{top:6px}.species{height:39px;flex-basis:36px}.species canvas{width:24px;height:24px}
-  #mission{padding:10px 14px;left:10px;bottom:10px;width:34vw}
-  #objective{font-size:16px}
-}
-#chapter:not([hidden]){position:fixed;inset:0;z-index:3;display:grid;grid-template-rows:1fr minmax(0,26vh) 1fr auto;justify-items:center;text-align:center;padding:clamp(12px,4vh,50px) 5vw 18px;background:linear-gradient(#030408fa,#030408a8 40%,#030408ad 60%,#030408fa);overflow:auto}
+#chapter:not([hidden]){position:fixed;inset:0;z-index:3;display:grid;grid-template-rows:1fr minmax(0,26vh) 1fr auto;justify-items:center;text-align:center;padding:clamp(12px,4vh,50px) 5vw 18px;background:linear-gradient(#050505fa,#050505a8 40%,#050505ad 60%,#050505fa);overflow:auto}
 #chapter header{align-self:end;animation:arrive .55s ease-out}
 #chapterIndex,#chapterScale{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:clamp(10px,1vw,12px);color:#d2d2d2}
 #chapterTitle{font-size:clamp(27px,5vw,62px);letter-spacing:-.04em;line-height:1.1;margin:.2em 0}
@@ -98,15 +129,71 @@ body.cinematic :is(#waveHud,#mission,#tools){visibility:hidden}
 @keyframes arrive{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
 @media(max-height:500px){#chapter:not([hidden]){padding:8px 4vw;grid-template-rows:auto minmax(80px,1fr) auto auto}#chapterTitle{font-size:24px}#chapterArt{width:min(90vw,60vh)}#chapterStory{font-size:14px;margin-bottom:.5em}#chapter footer{padding-top:6px}}
 @media(prefers-reduced-motion:reduce){#chapter header,#chapterCopy{animation:none}}
+#chapter.recap #chapterGoal:before{content:'Result'}
 #chapter.bookend #chapterGoal:before{display:none}
 #chapter.bookend #chapterGoal{font-size:clamp(16px,2.6vh,23px)}
 #chapter.bookend header,#chapter.bookend #chapterCopy{animation:none}
 @media(max-width:420px){#chapter footer{gap:7px}#chapter footer button{padding:8px;font-size:12px}}
+#chapter footer{padding:8px 12px;border-radius:14px;background:#080808ed;border:1px solid var(--edge)}
+#chapterSkip{background:#fff;color:#111}
+#chapterStory{color:#ddd}
+#chapterGoal{display:inline-block;border:1px solid var(--edge);background:#090909e8;border-radius:10px;padding:10px 17px}
+#lightElements button[hidden]{display:none}
+#lightElements button{cursor:help}
+#elementHint{max-height:90vh;overflow:hidden}
+@media(max-width:1160px){
+ #tools button:not(#pauseButton){font-size:0;padding:8px}
+ #tools kbd{margin:0}
+ #waveHud{width:min(470px,100vw - 340px)}
+}
+@media(max-width:900px){
+ .brand{display:none}
+ #waveHud{left:var(--inset);transform:none;width:calc(100vw - 186px)}
+ #lesson,#mission,figure{padding:10px 12px}
+ #lesson{width:40vw}#lessonText{font-size:13px}#lessonTitle{font-size:16px}
+ figure{display:block;text-align:center}#atom{margin:auto}
+ #waveIndex{font-size:10px}
+}
+@media(max-width:680px){
+ #tools{top:auto;bottom:var(--inset)}
+ #waveHud{width:calc(100vw - 2 * var(--inset))}
+ .waveHeading{padding:9px;gap:6px}
+ #mission{width:calc(100vw - 186px);min-height:60px}
+ #objective{font-size:16px}
+ figure{bottom:64px;width:150px;max-width:40vw}
+ #lesson{bottom:calc(var(--inset) + 105px);left:var(--inset);width:calc(100vw - 186px);transform:none}
+ #lessonKeys kbd{min-width:22px;padding:1px 4px}
+ #lessonTag{font-size:9px}
+ #lessonText{font-size:12px}
+ #gallery,dialog{padding:15px}#gallery{padding-top:0}
+ #gallery .galleryBar{gap:5px}
+ .galleryBar button{font-size:12px;padding:7px}
+}
+@media(max-height:580px){
+ #waveHud{top:6px}.species{height:38px;flex-basis:34px}.species canvas{width:23px;height:23px}
+ #lesson,#mission,figure{bottom:7px;padding:8px 11px}
+ #lessonText{font-size:12px}#lessonTitle,#objective{font-size:15px}
+ #lessonKeys:not(:empty){margin-top:4px}
+ #lessonKeys kbd{padding:1px 4px}
+ #atom{width:46px}#notice{top:56%}
+ #chapter{font-size:13px}
+ #chapterGoal{padding:5px 9px}
+ #chapterStory{margin-bottom:6px}
+}
+@media(max-width:680px) and (max-height:580px){
+ figure{display:flex;right:var(--inset);top:103px;bottom:auto;width:fit-content;max-width:34vw;padding:6px;gap:4px}
+ #preview{display:none}#identity{font-size:12px}#counts{font-size:10px}#atom{width:34px}
+ body:has(#ejectKeys:not([hidden])) figure{top:144px}
+ #lesson{bottom:60px;max-width:45vw;left:auto;right:var(--inset)}
+ #mission{max-width:43vw}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <canvas id="arena" aria-label="Particle arena"></canvas>
 <div class="brand">BIG BANG GAME</div>
 <header id="waveHud">
   <div class="waveHeading"><span id="waveIndex"></span><strong id="waveName"></strong><span id="progressCount"></span></div>
+  <div id="activeRecipe" hidden></div>
   <div id="ejectKeys" hidden>Hold to eject &nbsp; <kbd>1</kbd> Proton &nbsp; <kbd>2</kbd> Neutron &nbsp; <kbd>3</kbd> Electron</div>
   <div id="waveTrack" role="progressbar" aria-label="Wave progress" aria-valuemin="0" aria-valuemax="100"><span id="waveFill"></span></div>
   <div id="speciesList" aria-label="Other species in the arena"></div>
@@ -116,57 +203,100 @@ body.cinematic :is(#waveHud,#mission,#tools){visibility:hidden}
   <button id="galleryButton" title="Periodic table" aria-keyshortcuts="G" aria-haspopup="dialog">Periodic table <kbd>G</kbd></button>
   <button id="pauseButton" title="Pause (P)" aria-label="Pause game"><i></i></button>
 </nav>
+<aside id="lesson" hidden aria-label="Interactive tutorial">
+  <div class="lessonTop"><span id="lessonTag"></span><button id="dismissLesson" aria-label="Dismiss current lesson" title="Dismiss this tip">&times;</button></div>
+  <div aria-live="polite"><strong id="lessonTitle"></strong><p id="lessonText"></p></div>
+  <div id="lessonKeys"></div>
+</aside>
 <aside id="mission" aria-live="polite"><div id="missionLabel">Objective</div><p id="objective"></p><div id="collectionStatus" hidden></div></aside>
-<div id="escapeHint" role="status" hidden>Hold <kbd>Shift</kbd> and move away from the cloud to dash out.</div>
+<div id="escapeHint" role="status" hidden>Hold <kbd>Shift</kbd> and steer away from the cloud to escape.</div>
 <div id="notice" role="status"></div>
-<figure><canvas id="atom" width="96" height="80" aria-hidden="true"></canvas><figcaption><span id="preview">Composition</span><br><span id="counts"></span></figcaption></figure>
-<dialog id="intro" aria-labelledby="introTitle"><h2 id="introTitle">Take control of a proton</h2>
-<p>Move with WASD or the arrow keys. Touch a grey neutron to bind at any speed. Red particles are protons and blue particles are electrons.</p>
-<p>Any compatible particles can react. Press X to break the last bond or shed an electron. Hold Shift to sprint. Press P or Esc to pause. After the tutorial, the circle returns when you need a hint.</p><button id="start">Enter arena</button></dialog>
-<dialog id="menu" aria-labelledby="menuTitle"><h2 id="menuTitle">Paused</h2>
-<div id="postgame" hidden>
-<p>Explore the world you formed. Discover every element and complete every recipe to learn its name.</p>
-<button id="explore">Enter Planet</button>
-</div>
-<button id="resume">Resume</button> <button id="help">Controls</button> <button id="replayChapter">Replay wave intro</button> <button id="replayOpening">Replay opening</button>
-<button id="menuGallery">Periodic table</button>
-<p>Hold E to react instead of switching particles. In waves 15 and 16, use R to cycle remaining recipes or choose one here.</p>
-<label>Substances key <input id="binding" size="1" maxlength="1" value="B"></label>
-<div id="chooseRecipe" hidden><label>Next recipe <select id="recipePicker"></select></label></div>
-<details><summary>Planet controls</summary>
-<p>Hold 1 to eject protons, 2 for neutrons or 3 for electrons. Keep one proton. Press X to break bonds first. Nuclei here never decay.</p>
-<label>Starting element <select id="elementPicker"></select></label>
-<button id="playAtom">Play as atom</button> <button id="playNucleus">Play as nucleus</button>
-<label>Practice recipe <select id="practicePicker"></select></label>
-<button id="practice">Start practice</button>
-<label>Arena population on spawn <output id="popValue">36</output><input id="population" type="range" min="8" max="72" value="36"></label>
-<label><input id="reactions" type="checkbox" checked> Planet reactions</label>
-<button id="planet">Explore Planet</button> <button id="reset">Restart tutorial</button></details></dialog>
-<dialog id="gallery" aria-labelledby="galleryTitle"><h2 id="galleryTitle">Periodic table</h2>
-<div id="lightElements" aria-label="Playable elements"></div>
-<div id="elementHint" role="tooltip" hidden></div><h3 id="listTitle">Discovered isotopes</h3><ul id="isotopes"></ul><button id="closeGallery">Close <kbd>G / Esc</kbd></button></dialog>
+<figure><canvas id="atom" width="96" height="80" aria-label="Your structure"></canvas><figcaption><span id="preview"></span><strong id="identity"></strong><span id="counts"></span></figcaption></figure>
+<dialog id="intro" aria-labelledby="introTitle">
+  <div class="eyebrow">Field guide</div><h2 id="introTitle">Controls</h2>
+  <div class="guide">
+    <div><kbd>W A S D</kbd> or arrows <span>Move the outlined particle</span></div>
+    <div><kbd>Shift</kbd> + move <span>Dash or escape a cloud</span></div>
+    <div><kbd>X</kbd><span>Undo one bond or eject an electron</span></div>
+    <div><kbd>E</kbd> + contact<span>React when a switch is offered</span></div>
+    <div><kbd>R</kbd><span>Cycle eligible recipes before bonding</span></div>
+    <div><kbd>G</kbd> <kbd id="helpBinding">B</kbd><span>Periodic table and substances</span></div>
+    <div><kbd>P</kbd> or <kbd>Esc</kbd><span>Pause during play</span></div>
+    <div><kbd>Space</kbd><span>Skip a cinematic</span></div>
+    <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd><span>In Planet, eject protons, neutrons or electrons</span></div>
+  </div>
+  <p>A white outline marks you. A dashed ring marks a useful target. After the tutorials it appears when progress stalls.</p>
+  <button class="primary wide" id="start">Back to pause</button>
+</dialog>
+<dialog id="menu" aria-labelledby="menuTitle">
+  <div class="eyebrow" id="menuStage"></div><h2 id="menuTitle">Paused</h2>
+  <div id="postgame" hidden>
+    <p>Discover every element and recipe to learn the name of the world you formed.</p>
+    <button class="primary wide" id="explore">Enter Planet</button>
+  </div>
+  <button class="primary wide" id="resume">Resume</button>
+  <div id="chooseRecipe" hidden><label>Next recipe <select id="recipePicker"></select></label></div>
+  <div class="actions">
+    <button id="help">Controls</button><button id="replayLesson">Replay lesson</button>
+    <button id="menuGallery">Periodic table</button><button id="menuCompounds">Substances</button>
+    <button id="replayChapter">Replay wave intro</button><button id="replayOpening">Replay opening</button>
+  </div>
+  <label class="setting">Interactive lessons <input type="checkbox" id="showLessons" checked></label>
+  <label class="setting">Substances shortcut <input id="binding" size="1" maxlength="1" value="B"></label>
+  <details><summary>Restart game</summary><p>Return to the first tutorial. Your discoveries are saved.</p><button id="reset">Restart tutorial</button></details>
+  <fieldset id="cheats" disabled hidden><legend>Developer controls</legend>
+    <button id="skipWaveButton" class="wide">Skip wave <kbd>W</kbd></button>
+    <label>Starting element <select id="elementPicker"></select></label>
+    <div class="actions"><button id="playAtom">Play as atom</button><button id="playNucleus">Play as nucleus</button></div>
+    <label>Practice recipe <select id="practicePicker"></select></label>
+    <button class="wide" id="practice">Start practice</button>
+    <label>Planet population <output id="popValue">36</output><input id="population" type="range" min="8" max="72" value="36"></label>
+    <label class="setting">Planet reactions <input id="reactions" type="checkbox" checked></label>
+    <button id="planet" class="wide">Explore Planet</button>
+  </fieldset>
+</dialog>
+<dialog id="gallery" aria-labelledby="galleryTitle">
+  <header class="galleryHeader">
+    <div class="row"><h2 id="galleryTitle">Periodic table</h2><button id="closeGallery">Close <kbd>Esc</kbd></button></div>
+    <div class="galleryBar"><button id="elementTab">Elements</button><button id="compoundTab">Substances</button>
+    <input type="search" id="findSpecies" placeholder="Search discoveries" aria-label="Search discoveries">
+    <label><input type="checkbox" id="foundOnly"> Discovered only</label></div>
+  </header>
+  <p id="emptyGallery" hidden>No discoveries match this search.</p>
+  <div id="lightElements" aria-label="Species"></div>
+  <div id="elementHint" role="tooltip" hidden></div>
+  <h3 id="listTitle">Discovered isotopes</h3><ul id="isotopes"></ul>
+</dialog>
 <section id="chapter" aria-labelledby="chapterTitle" hidden>
   <header id="chapterHeading"><div id="chapterIndex"></div><h2 id="chapterTitle"></h2><div id="chapterScale"></div></header>
   <canvas id="chapterArt" width="960" height="300" aria-hidden="true"></canvas>
   <div id="chapterCopy" aria-live="polite"><p id="chapterStory"></p><strong id="chapterGoal"></strong></div>
   <footer><div><span id="chapterFill"></span></div><button id="chapterPause"><span id="pauseLabel">Pause</span> <kbd>P</kbd></button><button id="chapterSkip"><span id="skipLabel">Play</span> <kbd>Space</kbd></button></footer>
 </section>
-<script src="matter.js"></script><script src="cosmos.js"></script><script src="hud.js"></script><script src="transitions.js"></script><script>
+<script src="matter.js"></script><script src="cosmos.js"></script><script src="hud.js"></script><script src="lessons.js"></script><script src="transitions.js"></script><script>
 'use strict';
 const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(el => [el.id,el]));
-let half = 190;
+const tutorialHalf=[0,228,250];
+let half=tutorialHalf[1];
 const step = 1/120, keys = new Set();
 let wave=1, samples=0;
 const mainWave=()=>wave-2;
-function runMain(){
-  finishHandoff();
-  if(samples<stage()[5]){refreshTarget();replenish();return}
-  if(mainWave()<20)startStage(mainWave()+1);
+function nextWave(){
+  if(wave===1){
+    wave=2;
+    // Keep both targets away from the last contact and from each other.
+    for(const [spec,sign] of [[atomOf('H',1),-1],[{z:0,n:1,e:0},1]]){
+      const b=arrive(spec);
+      b.x=player.x>0?-.6*half:.6*half;b.y=sign*.63*half;
+      b.vx=-Math.sign(b.x)*18;b.vy=-sign*9;
+    }
+  }else if(mainWave()<stages.length)startStage(wave===2?1:mainWave()+1);
   else{
     wave=23;startFilm('ending');
     ui.objective.textContent='Run complete · Solar System formed';
   }
+  if(!movie)beginWaveIntro();
 }
 let bodies, player, paused, clock, last = 0, debt = 0, messageUntil = 0;
 function particle(z,n,x,y,vx=0,vy=0) {
@@ -199,7 +329,7 @@ function expansionFactor(){
   return 1+.0065*wave;
 }
 function targetHalf(env){
-  if(!stage())return wave===0?(practiceRule?650:600)*Math.pow(mass(player),.18):190*expansionFactor();
+  if(!stage())return wave===0?(practiceRule?650:600)*Math.pow(mass(player),.18):tutorialHalf[wave]*expansionFactor();
   // Area scales with population, so a low population setting still feels dense.
   // Merging gas changes the count of circles, not the volume of the cloud.
   const gas=stage()[4]==='Gas';
@@ -249,22 +379,21 @@ function reset(){
   practiceRule=null;nextEjection=nextArrival=0;
   pendingSeed=handoff=targetBody=deliveryPan=null;
   ui.postgame.hidden=true;
-  resetGuidance();
+  resetGuidance();resetLessons();
   scaleChange=null;
-  endingFinished=false;ui.resume.textContent='Resume';ui.menuTitle.textContent='Paused';skyPhase=0;targetBody=null;marker.x=marker.y=0;half=190;wave=1;player=particle(1,0,0,0);
+  endingFinished=false;ui.resume.textContent='Resume';ui.menuTitle.textContent='Paused';skyPhase=0;targetBody=null;marker.x=marker.y=0;half=tutorialHalf[1];wave=1;player=particle(1,0,0,0);
   discover(player);
-  bodies=[player,particle(0,1,45,0),particle(0,0,-60,-45,5,7)];
+  bodies=[player,particle(0,1,156,0),particle(0,0,-180,-46,-3,7)];
   paused=false;clock=0;debt=0;messageUntil=0;ui.notice.textContent='';
 }
-function advanceWave(){
-  if(wave!==1 && wave!==2)return;
-  if(wave===1 && player.z===1 && player.n===1 && !player.atoms){
-    wave=2;
-    arrive(atomOf('H',1));
-    arrive({z:0,n:1,e:0});
-  }else if(wave===2 && player.z===2 && player.n===2 && !player.atoms){
-    startStage(1);
-  }else if(!player.atoms && !player.e && !bodies.some(b=>b!==player && canFuse(player,b))){
+function checkWaveGoal(){
+  if(stage()){
+    finishHandoff();
+    if(samples>=stage()[5])beginRecap();
+    else {refreshTarget();replenish()}
+  }else if(wave!==1 && wave!==2)return;
+  else if(!player.atoms && player.z===wave && player.n===wave)beginRecap();
+  else if(!player.atoms && !player.e && !bodies.some(b=>b!==player && canFuse(player,b))){
     // A stray electron may have neutralised the only remaining proton.
     arrive(player.n<=player.z && player.n<2?{z:0,n:1,e:0}:atomOf('H',1));
   }
@@ -323,7 +452,6 @@ function collide(a,b){
 }
 function tick(){
   if(waveIntro){advanceIntro();return}
-  const previousWave=wave;
   clock+=step;
   if(wave===0 && clock>=nextEjection){
     const held=['1','2','3'].find(key=>keys.has(key));
@@ -344,6 +472,7 @@ function tick(){
   resizeArena(env);
   const down=(a,b)=>Number(keys.has(a)||keys.has(b));
   const x=down('d','arrowright')-down('a','arrowleft'), y=down('s','arrowdown')-down('w','arrowup');
+  trackControls(!!(x||y),keys.has('shift'));
   const length=Math.hypot(x,y)||1, target=movementSpeed(player,keys.has('shift'));
   player.vx+=(target*x/length-player.vx)*steeringRate*step;player.vy+=(target*y/length-player.vy)*steeringRate*step;
   for(const b of bodies){
@@ -356,11 +485,10 @@ function tick(){
   const count=bodies.length;
   for(let i=0;i<count;i++)for(let j=i+1;j<count;j++)if(!bodies[i].removed&&!bodies[j].removed)collide(bodies[i],bodies[j]);
   bodies=bodies.filter(b=>!b.removed);
-  if(wave>=3 && wave<=22)runMain();else advanceWave();
+  checkWaveGoal();
   if(stage())trackTarget();
   updateGuidance();
-  updateEscapeHint(wave===previousWave?centre:null);
-  if(wave!==previousWave && !movie)beginWaveIntro();
+  updateEscapeHint(centre);
   if(practiceRule)practiceStep();
   else if(wave===0 && clock>=nextArrival && bodies.length<=Number(ui.population.value)){
     arrive(planetAtom());
@@ -376,7 +504,7 @@ function draw(){
   if(movie){drawFilm(w,h);return}
   cosmicSky.background(ctx,w,h,skyPhase,clock);
   if(waveIntro)drawWaveIntro();
-  else renderHud();
+  else {renderHud();renderLesson()}
   if(scaleChange){drawScaleChange(w,h);return}
   ctx.translate(w/2,h/2);
   ctx.translate(-player.x,-player.y);
@@ -417,7 +545,7 @@ function draw(){
     ctx.strokeStyle='white';ctx.setLineDash([3,4]);ctx.beginPath();
     ctx.arc(0,0,radius(targetBody)+5,0,2*Math.PI);ctx.stroke();
     ctx.fillStyle='white';ctx.font='12px system-ui';ctx.textAlign='center';
-    if(marker.elapsed===1)ctx.fillText(bodyLabel(targetBody),0,-radius(targetBody)-10);
+    if(marker.elapsed===1)ctx.fillText(speciesName(targetBody),0,-radius(targetBody)-10);
     ctx.restore();
   }
   if(waveIntro)return;
@@ -433,7 +561,7 @@ function draw(){
   }else ctx.arc(player.x,player.y,radius(player)+5,0,2*Math.PI);
   ctx.stroke();
   ctx.fillStyle='white';ctx.font='13px system-ui, sans-serif';ctx.textAlign='center';
-  ctx.fillText(bodyLabel(player),player.x,player.y+hitShape(player).bottom+23);
+  ctx.fillText(speciesName(player),player.x,player.y+hitShape(player).bottom+23);
   drawAtom();
 }
 function drawScaleChange(w,h){
@@ -472,6 +600,7 @@ function drawAtom(){
   g.clearRect(0,0,96,80);g.save();g.translate(48,40);
   const fit=Math.min(1,37/radius(player));
   g.scale(fit,fit);paintMatter(g,player,clock);g.restore();
+  setLabel(ui.identity,speciesName(player));
   ui.preview.textContent=player.bulk?'Aggregate':player.atoms?'Structure':'Composition';
   if(player.bulk){
     const scales={ 'Dust grain':'μm',Pebble:'mm–cm',Planetesimal:'km',Protoplanet:'thousands of km' };
@@ -499,17 +628,23 @@ let substanceKey='b';
 function bindGallery(value){
   const key=value.toLowerCase();
   if(/^[a-z]$/.test(key)&&!'wasdpgxre'.includes(key))substanceKey=key;
-  ui.binding.value=ui.shortcut.textContent=substanceKey.toUpperCase();
+  ui.binding.value=ui.helpBinding.textContent=ui.shortcut.textContent=substanceKey.toUpperCase();
   try{localStorage.setItem('bigBang.substanceKey',substanceKey)}catch{}
 }
 try{bindGallery(localStorage.getItem('bigBang.substanceKey')||'b')}catch{}
 ui.binding.onchange=()=>bindGallery(ui.binding.value);
 ui.substances.onclick=()=>toggleGallery(true);
+let viewingCompounds=false;
 function refreshDiscoveries(compounds){
+  viewingCompounds=compounds;
+  ui.elementTab.setAttribute('aria-pressed',String(!compounds));
+  ui.compoundTab.setAttribute('aria-pressed',String(compounds));
+  const normalise=text=>text.normalize('NFKC').toLowerCase();
+  const query=normalise(ui.findSpecies.value||'').trim();let visible=0;
   ui.galleryTitle.textContent=compounds?'Substances · '+unlocked.size+'/'+recipes.length:'Periodic table ('+Object.values(discoveries).filter(list=>list.length).length+'/118)';
   ui.lightElements.classList.toggle('compounds',compounds);
   ui.listTitle.hidden=ui.isotopes.hidden=compounds;
-  ui.closeGallery.textContent='Close · Esc';
+
   ui.lightElements.replaceChildren();
   hideSpeciesHint();
   const entries=compounds?recipes.map(r=>r.formula):symbols.slice(1);
@@ -528,6 +663,10 @@ function refreshDiscoveries(compounds){
       tile.style.gridColumn=column;
     }
     const known=compounds?unlocked.has(symbol):Boolean(discoveries[i+1]?.length);
+    const name=compounds?recipes[i].name:elements[i+1];
+    if(!known && (query||ui.foundOnly.checked))continue;
+    if(query && !normalise(name+' '+symbol).includes(query))continue;
+    visible++;
     if(!known){
       bindSpecies(tile,null,compounds?'Undiscovered substance':'Undiscovered element');
     }else{
@@ -545,36 +684,50 @@ function refreshDiscoveries(compounds){
     }
     ui.lightElements.append(tile);
   }
+  ui.emptyGallery.hidden=visible>0;
+  ui.listTitle.hidden=ui.isotopes.hidden=compounds || !visible;
   ui.isotopes.replaceChildren();
   for(const [z,masses] of Object.entries(discoveries)){
-    if(!masses.length)continue;
+    if(!masses.length || !normalise(elements[z]+' '+symbols[z]).includes(query))continue;
     const item=document.createElement('li');
     item.textContent=elements[z]+' · '+masses.map(a=>a+' ('+z+' p, '+(a-z)+' n)').join(', ');
     ui.isotopes.append(item);
   }
 }
+ui.findSpecies.oninput=ui.foundOnly.onchange=()=>refreshDiscoveries(viewingCompounds);
+function galleryTab(compounds){
+  ui.findSpecies.value='';ui.gallery.scrollTop=0;refreshDiscoveries(compounds);
+}
+ui.compoundTab.onclick=()=>galleryTab(true);
+ui.elementTab.onclick=()=>galleryTab(false);
+ui.menuCompounds.onclick=()=>toggleGallery(true);
 let galleryFromMenu=false;
 addEventListener('resize',hideSpeciesHint);
 ui.gallery.onscroll=ui.lightElements.onscroll=hideSpeciesHint;
 function toggleGallery(compounds=false){
   hideSpeciesHint();
-  if(ui.intro.open || waveIntro)return;
+  if(ui.intro.open || (waveIntro && !ui.menu.open && !ui.gallery.open))return;
   if(ui.gallery.open){
+    learn('gallery','Discoveries are saved automatically.');
     ui.gallery.close();
     if(galleryFromMenu){ui.menu.showModal();ui.menuGallery.focus()}else resumeGame();
     return;
   }
-  galleryFromMenu=ui.menu.open;ui.menu.close();
-  keys.clear();paused=true;refreshDiscoveries(compounds===true);ui.gallery.showModal();
+  lockCheats();galleryFromMenu=ui.menu.open;ui.menu.close();
+  keys.clear();paused=true;galleryTab(compounds===true);ui.gallery.showModal();
 }
 ui.galleryButton.onclick=ui.menuGallery.onclick=ui.closeGallery.onclick=toggleGallery;
 ui.gallery.oncancel=e=>{e.preventDefault();toggleGallery()};
 function pauseGame(){
   hideSpeciesHint();
   if(movie||ui.intro.open||ui.menu.open||ui.gallery.open)return;
+  lockCheats();
+  setLabel(ui.menuStage,endingFinished?'Epilogue':wave===0?'Planet':wave<=2?'Tutorial '+wave+' / 2':'Wave '+mainWave()+'  /  '+stage()[0]);
+  ui.replayLesson.hidden=endingFinished;
+  ui.menu.scrollTop=0;
   ui.replayOpening.hidden=endingFinished||wave!==1||!!waveIntro;
   ui.replayChapter.hidden=wave===0 && !homeElement;
-  ui.replayChapter.textContent=endingFinished?'Replay ending':wave===0?'Replay discovery':'Replay wave intro';
+  ui.replayChapter.textContent=waveIntro?.recap?'Replay recap':endingFinished?'Replay ending':wave===0?'Replay discovery':'Replay wave intro';
   const options=remainingRecipes();
   ui.chooseRecipe.hidden=!!waveIntro || options.length<2 || !!player.atoms || !!scaleChange;
   if(!ui.chooseRecipe.hidden){
@@ -593,6 +746,7 @@ function playFirstIntro(){
   if(wave===1)beginWaveIntro();
 }
 function resumeGame(){
+  lockCheats();
   if(endingFinished)reset();
   ui.menu.close();ui.intro.close();keys.clear();paused=false;debt=0;last=performance.now();
   ui.pauseButton.blur();
@@ -600,42 +754,65 @@ function resumeGame(){
   if(wave===0)checkPlanetReveal();
 }
 function controls(){
+  lockCheats();
   ui.menu.close();keys.clear();paused=true;ui.intro.showModal();
 }
-function enterArena(){
-  seen=true;
-  try{localStorage.setItem('bigBang.controlsSeen','1')}catch{}
-  resumeGame();
+function returnToPause(){
+  ui.intro.close();pauseGame();
 }
 ui.intro.oncancel=e=>{e.preventDefault();enterArena()};
 ui.menu.oncancel=e=>{e.preventDefault();resumeGame()};
-ui.chapterSkip.onclick=()=>movie?finishFilm():endWaveIntro();
+ui.chapterSkip.onclick=()=>movie?finishFilm():finishChapter();
 ui.chapterPause.onclick=()=>movie?toggleFilmPause():pauseGame();
 ui.replayOpening.onclick=()=>{resumeGame();startFilm('opening')};
 ui.replayChapter.onclick=()=>{
-  if(endingFinished){ui.menu.close();startFilm('ending');return}
+  lockCheats();
+  if(endingFinished){lockCheats();ui.menu.close();startFilm('ending');return}
   resumeGame();
-  if(wave===0 && homeElement)showPlanetReveal();else beginWaveIntro();
+  if(waveIntro?.recap)beginRecap();else if(wave===0 && homeElement)showPlanetReveal();else beginWaveIntro();
 };
-ui.start.onclick=enterArena;ui.resume.onclick=resumeGame;ui.pauseButton.onclick=pauseGame;ui.help.onclick=controls;
+ui.start.onclick=returnToPause;ui.resume.onclick=resumeGame;ui.pauseButton.onclick=pauseGame;ui.help.onclick=controls;
 function skipWave(){
   if(waveIntro)endWaveIntro();
   if(wave<=2){
     // Leave the next tutorial with the nucleus it expects.
     reframe(player,wave===1?{z:1,n:1,e:0}:atomOf('He',2));
-    advanceWave();
-  }else{
-    samples=stage()[5];
-    runMain();
-  }
+  }else finishHandoff();
   updateEscapeHint(null);
-  if(!movie)beginWaveIntro();
+  nextWave();
 }
-// Movement keys are cleared by cinematics, but the modifier can stay held.
+// Developer actions require a fresh hold while Pause is open.
 let backtickHeld=false;
 const isBacktick=e=>e.code==='Backquote'||e.key==='\x60';
+function lockCheats(){
+  backtickHeld=false;
+  ui.cheats.disabled=ui.cheats.hidden=true;
+}
+function cheatsOpen(){return backtickHeld && paused && ui.menu.open && !ui.cheats.disabled}
+function skipFromPause(){
+  if(!cheatsOpen() || wave<1 || wave>22)return;
+  resumeGame();skipWave();
+}
+ui.skipWaveButton.onclick=skipFromPause;
+ui.menu.onclose=()=>{if(!ui.menu.open)lockCheats()};
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden)lockCheats()});
 addEventListener('keydown',e=>{
   const key=e.key.toLowerCase();
+  if(ui.menu.open && paused && isBacktick(e)){
+    e.preventDefault();
+    if(!e.repeat){
+      backtickHeld=true;
+      ui.cheats.hidden=ui.cheats.disabled=false;
+      ui.skipWaveButton.hidden=wave<1||wave>22;
+      ui.cheats.scrollIntoView?.({block:'nearest'});
+    }
+    return;
+  }
+  if(e.target===ui.binding || e.target===ui.findSpecies || e.target.tagName==='SELECT')return;
+  if(cheatsOpen() && key==='w' && !e.altKey && !e.ctrlKey && !e.metaKey){
+    e.preventDefault();if(!e.repeat)skipFromPause();return;
+  }
+  if(ui.intro.open)return;
   if(movie){
     if(key==='escape'||key===' '||key==='p'){
       e.preventDefault();
@@ -643,22 +820,13 @@ addEventListener('keydown',e=>{
     }
     return;
   }
-  if(!paused && wave>0 && !ui.gallery.open && !ui.intro.open && e.target!==ui.binding && e.target.tagName!=='SELECT'){
-    if(isBacktick(e)){backtickHeld=true;return}
-    if(backtickHeld && key==='w' && !e.ctrlKey && !e.metaKey && !e.altKey){
-      e.preventDefault();
-      if(!e.repeat)skipWave();
-      return;
-    }
-  }
   if(waveIntro && !paused){
     if(key==='escape'||key===' '||key==='p'){
       e.preventDefault();
-      if(!e.repeat){if(key==='p')pauseGame();else endWaveIntro()}
+      if(!e.repeat){if(key==='p')pauseGame();else finishChapter()}
     }
     return;
   }
-  if(e.target===ui.binding || e.target.tagName==='SELECT')return;
   if((key==='g'||key===substanceKey)&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
     e.preventDefault();if(!e.repeat)toggleGallery(key===substanceKey);return;
   }
@@ -675,15 +843,17 @@ addEventListener('keydown',e=>{
     return;
   }
   if(scaleChange && (key==='x'||key==='r'))return;
+  if(!e.repeat && key==='x' && player.e && !player.atoms)learn('release','Electron released.');
+  if(!e.repeat && key==='r' && !player.atoms && stage()?.[2]==='bond' && remainingRecipes().length>1)learn('choice','Recipe changed. Follow the new formula.');
   if(!e.repeat && key==='x' && !scaleChange && !movie && !paused)releaseBond();
   if(!e.repeat && key==='r')changeRecipe();
   if(key.startsWith('arrow'))e.preventDefault();keys.add(key);
 });
 addEventListener('keyup',e=>{
-  if(isBacktick(e))backtickHeld=false;
+  if(isBacktick(e))lockCheats();
   keys.delete(e.key.toLowerCase());
 });
-addEventListener('blur',()=>{backtickHeld=false;pauseGame()});
+addEventListener('blur',()=>{lockCheats();pauseGame()});
 function enterPlanet(){
   laboratory(symbols[planetAtom().z],false);
 }
@@ -756,18 +926,19 @@ function practiceStep(){
   const label=player.product===r.formula?r.formula+' complete':'Build '+r.formula;
   if(ui.objective.textContent!==label)ui.objective.textContent=label;
 }
-ui.playAtom.onclick=()=>laboratory(ui.elementPicker.value,false);
-ui.playNucleus.onclick=()=>laboratory(ui.elementPicker.value,true);
+ui.playAtom.onclick=()=>cheatsOpen() && laboratory(ui.elementPicker.value,false);
+ui.playNucleus.onclick=()=>cheatsOpen() && laboratory(ui.elementPicker.value,true);
 ui.practice.onclick=()=>{
+  if(!cheatsOpen())return;
   const r=recipes.find(r=>r.formula===ui.practicePicker.value);
   laboratory(r.parts[0],false,r);
 };
 ui.explore.onclick=()=>{ui.reactions.checked=true;enterPlanet()};
-ui.planet.onclick=enterPlanet;
+ui.planet.onclick=()=>cheatsOpen() && enterPlanet();
 ui.population.oninput=()=>{ui.popValue.value=ui.population.value};
 
 ui.reset.onclick=()=>{ui.reactions.checked=true;reset();resumeGame()};
-reset();let seen=false;try{seen=localStorage.getItem('bigBang.controlsSeen')==='1'}catch{}
+setupLessons();reset();
 startFilm('opening');
 requestAnimationFrame(frame);
 </script></html>

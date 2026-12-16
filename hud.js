@@ -252,6 +252,13 @@ function renderHud(){
   const label=tutorial?'Tutorial '+wave+' / 2':goal?'Wave '+mainWave()+' / 20':homeElement?'Earth':'Planet';
   setLabel(ui.waveIndex,label);
   setLabel(ui.waveName,tutorial?'First nuclei':goal?.[0]||practiceRule?.name||'Free play');
+  ui.activeRecipe.hidden=goal?.[2]!=='bond';
+  if(!ui.activeRecipe.hidden){
+    const remaining=goal[4]==='choice'?'':remainingRecipes().map(r=>r.formula).join(' / ');
+    const text=countsForDelivery()?'Ready to deliver '+player.product:
+      remaining && remaining!==recipe.formula?'Selected '+recipe.formula+'  \u00b7  Remaining '+remaining:'Recipe  '+recipe.name+'  \u00b7  '+recipe.formula;
+    setLabel(ui.activeRecipe,text);
+  }
   ui.ejectKeys.hidden=wave!==0;
   ui.waveTrack.hidden=ui.progressCount.hidden=wave===0;
   const percent=Math.round(Math.min(1,stageProgress()/amount)*100);

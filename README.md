@@ -2,13 +2,19 @@
 
 Open `index.html` directly in a desktop browser. The prototype uses Canvas 2D and plain JavaScript and runs offline without installation.
 
-Keep index.html, cosmos.js, matter.js, hud.js and transitions.js together. Use WASD or arrows, Shift to sprint, P or Esc to pause, G for elements and B for substances. Change the substance shortcut in the pause menu.
+Keep index.html, cosmos.js, matter.js, hud.js, lessons.js and transitions.js together. Use WASD or arrows, Shift to sprint, P or Esc to pause, G for elements and B for substances. Change the substance shortcut in the pause menu.
+
+The first two waves teach steering, contact and dashing through live keyboard prompts. New mechanics get a separate lesson as they appear. Dismiss one with the close button. Use Pause to replay the current lesson, review controls or turn lessons off. The setting persists between runs.
+
+In Pause, hold the backtick key to reveal developer controls. While holding it, press W or click Skip wave to skip one wave. Planet setup, starting elements, practice recipes, population and reaction settings are in this panel. Releasing the key, losing focus or leaving Pause locks it again. Completing the epilogue still offers normal Planet access.
 
 The opening follows the first particles into the tutorial in three eight-second scenes. The four-scene ending follows the same material through stars and the young Sun to the planets. Press P to pause or resume either sequence. Space, Esc or the skip button moves straight to gameplay or the completion menu. Replay the opening from Pause during the first tutorial or replay the ending from the completion menu.
 
 Each tutorial and main wave begins with a short scene about the cosmic era, the process you are about to play and its objective. Scale changes happen within the same scene. Simulation time, decay and hints wait for the scene to end. Press Space or Esc to start immediately, P to pause, or select Replay wave intro in the pause menu to watch again without restarting the wave.
 
-Bind a neutron to form deuterium, then collect another proton and neutron to make helium-4. The 20 main waves advance immediately on contact with the last required target. The wave bar shows progress. Each element has one count. Hover or focus a stack to expand the isotopes and charge states, then hover or tab to a configuration to see its particles and electron shells. Counts exclude the player. The lower-left panel shows only the main objective.
+Completing an objective starts a 4.2-second illustrated recap before the next introduction or the epilogue. Delivery recaps show the substances in delivery order. Space or Esc advances just one scene. Pause lets you replay the current recap.
+
+Bind a neutron to form deuterium, then collect another proton and neutron to make helium-4. The 20 main waves advance immediately on contact with the last required target. The wave bar shows progress. During delivery waves it also shows the selected recipe or the product ready to deliver. Each element has one count. Hover or focus a stack to expand the isotopes and charge states, then hover or tab to a configuration to see its particles and electron shells. Counts exclude the player. The lower-left panel shows only the main objective.
 
 The tutorial highlights a suitable target. After that the ring and offscreen arrow appear after 60 seconds without progress, 90 seconds for bonding, helium burning and the last two waves, 120 seconds for wave 15 and 150 seconds for wave 16. Pausing freezes the timer. Losing and repeating a step does not reset it.
 
@@ -48,7 +54,7 @@ Between waves, existing bodies keep moving. When a different starting atom is ne
 
 ## Planet and decay
 
-Choose Enter Planet after the epilogue or open Planet controls in the pause menu with P. The periodic table and substance gallery keep your discoveries across runs. Start as a neutral atom or bare nucleus of any of the 118 elements, or choose a practice recipe to spawn every required atom immediately. You control the first atom. The remaining ingredients appear in rings, with the earliest ingredients closest to you.
+Choose Enter Planet after the epilogue or hold backtick in Pause to explore Planet with custom settings. The periodic table and substance gallery keep your discoveries across runs. Start as a neutral atom or bare nucleus of any of the 118 elements, or choose a practice recipe to spawn every required atom immediately. You control the first atom. The remaining ingredients appear in rings, with the earliest ingredients closest to you.
 
 Planet samples neutral atoms from a whole-planet composition model. Initial populations and replacement atoms use the 78 elemental concentrations in [Langmuir and Broecker, chapter 7, table 7-2](https://sseh.uchicago.edu/doc/Langmuir_and_Broecker_ch_7_compressed.pdf#page=17). Each mass concentration is divided by the representative isotope mass number to approximate relative atom counts. Reactions change the mix during play. Use the element picker for rare elements and those outside the model.
 
@@ -64,7 +70,7 @@ The 815 recipes include salts and straight-chain hydrocarbons through 100 carbon
 
 In the campaign, bare nuclei can combine up to atomic number 118 within the game's neutron limits. A countdown beside the composition preview shows impending decay. Below atomic number 84, nuclei from lithium onward with a large excess of neutrons or protons shed individual particles and fragment more easily on impact. From atomic number 84 onward, each decay emits a helium fragment and reduces the parent's proton and neutron counts by two each. A bound nucleus breaks its compound apart when it decays. The timers and decay paths are artistic choices. They do not predict isotope lifetimes.
 
-Run node transitions.test.cjs to check the opening, 22 wave cinematics, ending, playback controls, restart, Planet composition and discovery, particle ejection, long-chain practice and species stack tooltips. Run node reactions.test.cjs to check the catalogue, cloud reuse, control transfers, fusion thresholds and decay.
+Run node transitions.test.cjs to check interactive lessons, pause controls, gallery search, the opening, 22 wave cinematics, ending, playback controls, restart, Planet composition and discovery, particle ejection, long-chain practice and species stack tooltips. Run node reactions.test.cjs to check the catalogue, cloud reuse, control transfers, fusion thresholds and decay.
 
 ## Simulation choices
 

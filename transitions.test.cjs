@@ -48,7 +48,7 @@ function watchFilm(kind,sceneCount){
   assert.equal(JSON.stringify(bodies),initial);
 }
 watchFilm('opening',3);
-assert.ok(ui.intro.open);enterArena();
+assert.ok(!ui.intro.open && waveIntro);
 assert.equal(waveStories.length,stages.length+2);
 for(let n=1;n<=waveStories.length;n++){
   assert.equal(wave,n);
@@ -75,7 +75,22 @@ for(let n=1;n<=waveStories.length;n++){
   if(n===1)player.n=1;
   else if(n===2)Object.assign(player,atomOf('He',2));
   else samples=stage()[5];
+  if(n===18)completed=new Set(['CO',formulaText('H2O'),formulaText('CH4')]);
   tick();
+  assert.equal(wave,n);
+  assert.ok(waveIntro.recap && !movie);
+  assert.equal(ui.skipLabel.textContent,'Continue');
+  if(n===18)assert.equal(ui.chapterGoal.textContent,[...completed].join('  /  '));
+  const finished=JSON.stringify(bodies),endTime=clock;
+  for(let t=0;t<600 && waveIntro?.recap;t++){
+    if(t%30===0)draw();
+    tick();
+    if(waveIntro?.recap)assert.equal(JSON.stringify(bodies),finished);
+    if(n===2 && t===30)ui.chapterSkip.onclick();
+  }
+  assert.equal(clock,endTime);
+  assert.equal(wave,n+1);
+  assert.ok(!waveIntro?.recap);
 }
 assert.equal(movie,'ending');
 watchFilm('ending',4);
@@ -90,21 +105,47 @@ function press(key,repeat=false){
   listeners.keydown({key,repeat,target:document.body,preventDefault(){}});
 }
 const backtick=String.fromCharCode(96);
-press(backtick);
-press('w');
-assert.equal(wave,2);
-assert.ok(waveIntro && player.z===1 && player.n===1);
-press('w',true);
-assert.equal(wave,2);
+press(backtick);press('w');
+assert.equal(wave,1);
+assert.ok(!cheatsOpen());
 listeners.keyup({key:backtick});
-endWaveIntro();
+endWaveIntro();draw();
+assert.equal(lessons.active,'move');
+assert.ok(half>220 && bodies[1].x-player.x>140);
 press('w');
-assert.ok(keys.has('w') && wave===2);
+for(let t=0;t<24;t++)tick();
+assert.ok(lessons.done.has('move'));
 listeners.keyup({key:'w'});
-press(backtick);
+pauseGame();
+assert.ok(ui.cheats.hidden && ui.cheats.disabled);
+ui.playAtom.onclick();assert.equal(wave,1);
+press(backtick);assert.ok(cheatsOpen());
+listeners.keyup({key:backtick});assert.ok(!cheatsOpen());
+press('w');assert.equal(wave,1);
+press(backtick);listeners.blur();
+assert.ok(ui.cheats.hidden && !cheatsOpen());
+ui.help.onclick();assert.ok(ui.intro.open);
+ui.start.onclick();assert.ok(ui.menu.open && paused);
+ui.showLessons.checked=false;ui.showLessons.onchange();
+ui.resume.onclick();draw();assert.ok(ui.lesson.hidden);
+pauseGame();ui.replayLesson.onclick();draw();
+assert.equal(lessons.active,'move');assert.ok(!ui.lesson.hidden);
+ui.dismissLesson.onclick();draw();assert.ok(ui.lesson.hidden);
+pauseGame();
+press(backtick);press('w');
+assert.equal(wave,2);
+assert.ok(waveIntro && !cheatsOpen() && !paused);
+press('w',true);assert.equal(wave,2);
+listeners.keyup({key:backtick});
+endWaveIntro();draw();
+assert.equal(lessons.active,'dash');
+press('shift');press('w');
+for(let t=0;t<18;t++)tick();
+assert.ok(lessons.done.has('dash'));
+listeners.keyup({key:'shift'});listeners.keyup({key:'w'});
 for(let n=2;n<=22;n++){
-  press('w');
-  listeners.keyup({key:'w'});
+  pauseGame();press(backtick);press('w');
+  listeners.keyup({key:'w'});listeners.keyup({key:backtick});
   assert.equal(wave,n+1);
   if(n<22){assert.ok(waveIntro);draw()}
 }
@@ -115,7 +156,47 @@ ui.explore.onclick();
 assert.ok(!waveIntro && wave===0 && ui.postgame.hidden && !paused);
 press('w');assert.equal(wave,0);
 listeners.keyup({key:'w'});listeners.keyup({key:backtick});
-console.log('Wave skip shortcut and repeat guard passed');
+console.log('Lesson replay, controls, pause-only cheats, skip and repeat guard passed');
+{
+  reset();resumeGame();endWaveIntro();
+  function begin(n,spec){
+    player=Object.assign(particle(0,0,0,0),spec);
+    bodies=[player];startStage(n);scaleChange=null;
+    resetLesson();draw();
+  }
+  begin(3,atomOf('C'));
+  assert.equal(lessons.active,'transfer');
+  const seed=Object.assign(particle(0,0,20,0),pendingSeed);
+  bodies.push(seed);
+  press('e');stageContact(player,seed,5);assert.equal(handoff,null);
+  listeners.keyup({key:'e'});stageContact(player,seed,5);
+  finishHandoff();assert.equal(player,seed);
+  draw();clock+=2;draw();assert.equal(lessons.active,'capture');
+  begin(5,atomOf('He'));
+  assert.equal(lessons.active,'bond');
+  stageContact(player,atomOf('H',1),10);draw();
+  assert.equal(lessons.active,'deliver');
+  assert.ok(ui.activeRecipe.textContent.includes(player.product));
+  begin(7,atomOf('C'));assert.equal(lessons.active,'merge');
+  samples=3;pauseGame();ui.replayLesson.onclick();draw();
+  assert.equal(lessons.active,'merge');assert.equal(samples,3);
+  begin(8,atomOf('He'));assert.equal(lessons.active,'strip');
+  begin(9,{z:1,n:1,e:0});assert.equal(lessons.active,'fusion');
+  begin(15,atomOf('O'));assert.equal(lessons.active,'choice');
+  const oldRecipe=recipe;press('r');listeners.keyup({key:'r'});
+  assert.notEqual(oldRecipe,recipe);
+  pauseGame();ui.menuGallery.onclick();
+  ui.foundOnly.checked=true;ui.findSpecies.value='hydrogen';ui.findSpecies.oninput();
+  assert.equal(ui.lightElements.children.length,1);
+  ui.compoundTab.onclick();
+  ui.findSpecies.value='does not exist';ui.findSpecies.oninput();
+  assert.ok(!ui.emptyGallery.hidden);
+  ui.closeGallery.onclick();assert.ok(ui.menu.open);
+  press(backtick);ui.elementPicker.value='O';ui.playAtom.onclick();
+  assert.ok(!cheatsOpen() && !paused && wave===0 && player.z===8);
+  draw();assert.equal(lessons.active,'planet');
+  console.log('Transfer, E override, capture, cloud delivery, merging, stripping, fusion, recipe and Planet lessons passed');
+}
 laboratory('Og',false);
 bodies=[player];
 ejectPlanetParticle('3');
@@ -344,7 +425,28 @@ assert.equal(movie,'discovery');
 assert.equal(homeElement,118);
 ui.chapterSkip.onclick();
 console.log('Planet mix, both collection gates, inhabited element, save and replay passed');
-console.log('Opening, all wave intros, ending, playback controls and restart passed');
+reset();resumeGame();
+for(const room of [1,2]){
+  assert.equal(wave,room);
+  ui.chapterSkip.onclick();
+  const start=clock;
+  for(let i=0;i<1500 && !waveIntro;i++){
+    updateGuidance();
+    keys.clear();
+    assert.ok(targetBody,'A marked tutorial target must remain reachable on the direct route');
+    const dx=targetBody.x-player.x,dy=targetBody.y-player.y;
+    if(Math.abs(dx)>6)keys.add(dx>0?'d':'a');
+    if(Math.abs(dy)>6)keys.add(dy>0?'s':'w');
+    if(room===2 && i<40)keys.add('shift');
+    tick();
+  }
+  assert.ok(waveIntro?.recap && clock-start>1);
+  console.log('Tutorial',room,'steered to completion in',(clock-start).toFixed(2),'seconds');
+  pauseGame();ui.replayChapter.onclick();assert.ok(waveIntro.recap);
+  press(' ');assert.ok(waveIntro && !waveIntro.recap);
+}
+assert.equal(wave,3);
+console.log('Opening, all wave intros and recaps, ending, playback controls and restart passed');
 `;
 require('node:vm').runInNewContext(source+'\n'+test,{
   document,assert,console,structuredClone,performance,requestAnimationFrame:noop,

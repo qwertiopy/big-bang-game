@@ -23,7 +23,53 @@ const waveStories=[
   ['The first rocky bodies','Concentrated swarms of pebbles can collapse into planetesimals. These bodies have enough gravity to gather more fragments and grow.'],
   ['The young Solar System','Planetesimals collide and merge into protoplanets. Gather smaller bodies to follow one growing world through the final stage of this journey.']
 ];
+// Recaps replay the wave illustration before any scale or control change.
+const recapStories=[
+  ['Deuterium','A proton bound to a neutron, forming a heavier nucleus of hydrogen.'],
+  ['Helium-4','Deuterium gained another proton and neutron. The four particles stayed bound as helium-4.'],
+  ['Protons deflected','Your encounters changed the paths of charged particles in the hot plasma.'],
+  ['Electrons scattered','You scattered free electrons. Light also scattered off them, keeping the universe opaque.'],
+  ['Neutral helium','Two electrons balanced the charge of the two protons in helium-4.'],
+  ['Neutral hydrogen','An electron joined a proton. With fewer free electrons, light could travel farther.'],
+  ['Helium hydride','A helium atom bound to a proton. You carried the resulting ion into the cloud.'],
+  ['Molecular hydrogen','Two hydrogen atoms bonded. Molecules like this helped early gas clouds cool.'],
+  ['A contracting cloud','You gathered cold gas. Gravity compressed the cloud and heated its centre.'],
+  ['A bare helium nucleus','Both electrons came loose, leaving the helium nucleus exposed in the hot gas.'],
+  ['Helium-4','Two deuterons combined in this simplified picture of stellar fusion.'],
+  ['Carbon-12','Two helium nuclei formed short-lived beryllium-8. A third joined them to make carbon.'],
+  ['Oxygen-16','A carbon nucleus captured a helium nucleus, building oxygen inside the star.'],
+  ['Enriched gas','You gathered gas carrying elements that earlier stars had scattered through space.'],
+  ['Neutral oxygen','Oxygen regained two missing electrons as the gas cooled.'],
+  ['Carbon monoxide','Carbon bonded with oxygen. You delivered a molecule that helps clouds lose heat.'],
+  ['Water and ammonia','You brought both molecules into the cold cloud, where they could freeze onto dust.'],
+  ['A mixture of ices','You delivered three different substances to the cloud that would feed a young planetary system.'],
+  ['Icy dust','You gathered icy grains in the rotating disk around the young Sun.'],
+  ['A pebble','Small grains stuck together, building a larger clump with each collision.'],
+  ['A planetesimal','Rocky fragments accumulated into a body with a stronger gravitational pull.'],
+  ['A rocky protoplanet','Smaller bodies merged into a growing world in the young Solar System.']
+];
 let waveIntro=null;
+function beginRecap(){
+  const [result,story]=recapStories[wave-1];
+  const mode=stage()?.[2];
+  const deliveries=mode==='bond'?[...completed]:[];
+  const detail=deliveries.length?deliveries.join('  /  '):
+    mode==='bulk'?stage()[5]+' merges':mode==='scatter'?stage()[5]+' encounters':'';
+  const label=wave<=2?'Tutorial '+wave:'Wave '+mainWave();
+  keys.clear();hideSpeciesHint();ui.notice.textContent='';
+  ui.chapter.classList.add('recap');
+  showChapter(label+' complete  ·  '+waveStories[wave-1][0],result,story,detail||'Objective complete');
+  ui.chapterGoal.hidden=!detail;
+  ui.skipLabel.textContent='Continue';
+  ui.chapterFill.style.width='0%';
+  ui.chapterSkip.focus();
+  waveIntro={elapsed:0,duration:4.2,recap:true,deliveries};
+}
+function finishChapter(){
+  const advance=waveIntro?.recap;
+  endWaveIntro();
+  if(advance)nextWave();
+}
 function beginWaveIntro(){
   const story=waveStories[wave-1];
   if(!story || movie || practiceRule)return;
@@ -41,6 +87,8 @@ function beginWaveIntro(){
   ui.chapterSkip.focus();
 }
 function endWaveIntro(){
+  ui.chapter.classList.remove('recap');
+  ui.chapterGoal.hidden=false;ui.skipLabel.textContent='Play';
   waveIntro=null;scaleChange=null;
   keys.clear();
   ui.chapter.hidden=true;
@@ -53,7 +101,7 @@ function advanceIntro(){
     scaleChange.elapsed=waveIntro.elapsed;
     if(scaleChange.elapsed>=1.6)scaleChange=null;
   }
-  if(waveIntro.elapsed>=waveIntro.duration)endWaveIntro();
+  if(waveIntro.elapsed>=waveIntro.duration)finishChapter();
 }
 function illustration(t){
   const g=ui.chapterArt.getContext('2d');
@@ -122,7 +170,7 @@ function drawWaveIntro(){
     }
     body(atom,0,0);
   }else if(stage()[2]==='bond'){
-    const choices=n===16?['CO',formulaText('H2O'),formulaText('CH4')]:stage()[4].split(' ');
+    const choices=waveIntro.deliveries?.length?waveIntro.deliveries:n===16?['CO',formulaText('H2O'),formulaText('CH4')]:stage()[4].split(' ');
     const view=waveView();
     g.save();g.translate(148,0);cosmicFields.gas(g,30,t);g.restore();
     choices.forEach((formula,i)=>{
@@ -340,8 +388,7 @@ function finishFilm(){
   if(ending){
     endingFinished=true;ui.postgame.hidden=false;pauseGame();
     ui.menuTitle.textContent='Run complete';ui.resume.textContent='Play again';
-  }else if(!seen)controls();
-  else playFirstIntro();
+  }else playFirstIntro();
 }
 function drawFilm(w,h){
   const {phase,scene,index,elapsed}=filmScene();
